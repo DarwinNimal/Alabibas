@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALABIBAS | Payment</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Poppins", Arial, sans-serif; background: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .box { max-width: 440px; width: 100%; background: #f8f0de; border-radius: 18px; padding: 36px 32px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+    .icon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: #fff; background: #a36233; }
+    .icon.ok { background: #2c3320; }
+    h1 { font-size: 1.3rem; margin-bottom: 8px; }
+    p { font-size: .9rem; color: #444; line-height: 1.6; margin-bottom: 6px; }
+    .btn { display: inline-block; margin-top: 18px; background: #2c3320; color: #fff; text-decoration: none; border-radius: 999px; padding: 12px 28px; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="icon" id="icon">…</div>
+    <h1 id="title">Checking your payment...</h1>
+    <p id="msg">Please wait a moment.</p>
+    <p id="orderLine"></p>
+    <a class="btn" href="products.html" id="btn" hidden>Continue shopping</a>
+  </div>
+
+<script>
+  var orderId = new URLSearchParams(location.search).get("order");
+  var tries = 0;
+
+  function show(ok, title, msg) {
+    var icon = document.getElementById("icon");
+    icon.textContent = ok ? "✓" : "!";
+    icon.className = "icon" + (ok ? " ok" : "");
+    document.getElementById("title").textContent = title;
+    document.getElementById("msg").textContent = msg;
+    document.getElementById("btn").hidden = false;
+  }
+
+  function check() {
+    if (!orderId) return show(false, "Order not found", "We couldn't find your order.");
+
+    fetch("/api/orders/" + encodeURIComponent(orderId))
+      .then(function (r) { return r.json(); })
+      .then(function (o) {
+        if (o.status === "paid") {
+          localStorage.removeItem("alabibasCart");       // payment confirmed -> clear the cart
+          sessionStorage.removeItem("alabibasPendingOrder");
+          document.getElementById("orderLine").textContent = "Order no. " + o.id;
+          show(true, "Payment received!", "Thank you for your GCash payment. We'll start preparing your order.");
+        } else if (++tries < 10) {
+          setTimeout(check, 2000);                       // GCash can take a few seconds to confirm
+        } else {
+          show(false, "Still waiting for payment", "We haven't received your payment yet. If you already paid, refresh this page in a minute or contact us with order no. " + orderId + ".");
+        }
+      })
+      .catch(function () { show(false, "Something went wrong", "Please contact us with order no. " + orderId + "."); });
+  }
+
+  check();
+</script>
+</body>
+</html>
