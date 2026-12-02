@@ -1,0 +1,22 @@
+# Secrets: never upload these
+.env
+.env.*
+!.env.example
+admin/config.php
+admin/db.php
+admin/*.local.php
+
+# Customer / order data
+orders.json
+*.sqlite
+*.db
+*.sql
+
+# Dependencies (anyone can reinstall them)
+node_modules/
+vendor/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
