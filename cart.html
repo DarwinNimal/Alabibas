@@ -756,7 +756,7 @@
     var order = {
       note: document.getElementById("note").value.trim(),
       items: cart.map(function (i) {
-        return { name: i.name, size: i.size, qty: i.qty };   // no prices: the server looks them up
+        return { id: i.id, name: i.name, size: i.size, qty: i.qty };   // no prices: the server looks them up
       })
     };
 

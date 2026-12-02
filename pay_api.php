@@ -65,15 +65,18 @@ function buildOrder($pdo, $in, $method, $cust) {
     $cart = $in['items'] ?? [];
     if (!is_array($cart) || count($cart) === 0 || count($cart) > 50) throw new UserError('Your cart is empty.');
 
-    $find = $pdo->prepare('SELECT `' . COL_ID . '` id, `' . COL_NAME . '` name, price, stock_type, quantity FROM `' . PRODUCTS_TABLE . '` WHERE `' . COL_NAME . '` = ? LIMIT 1');
+    $cols = '`' . COL_ID . '` id, `' . COL_NAME . '` name, price, stock_type, quantity FROM `' . PRODUCTS_TABLE . '`';
+    $findId   = $pdo->prepare('SELECT ' . $cols . ' WHERE `' . COL_ID . '` = ? LIMIT 1');
+    $findName = $pdo->prepare('SELECT ' . $cols . ' WHERE `' . COL_NAME . '` = ? LIMIT 1');
     $items = []; $perProduct = []; $subtotal = 0;
 
     foreach ($cart as $c) {
         $name = trim((string)($c['name'] ?? ''));
         $qty  = (int)($c['qty'] ?? 0);
         if ($qty < 1 || $qty > 50) throw new UserError('Invalid quantity.');
-        $find->execute([$name]);
-        $p = $find->fetch();
+        $pid = $c['id'] ?? null;   // the cart sends the product id; fall back to the name for older carts
+        if ($pid !== null && $pid !== '') { $findId->execute([$pid]); $p = $findId->fetch(); }
+        else { $findName->execute([$name]); $p = $findName->fetch(); }
         if (!$p) throw new UserError('"' . $name . '" is no longer available. Please remove it from your cart.');
         if ((float)$p['price'] <= 0) throw new UserError('"' . $name . '" has no price set yet. Please contact the shop.');
 

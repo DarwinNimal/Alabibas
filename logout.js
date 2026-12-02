@@ -1,10 +1,12 @@
 /* ALABIBAS logout confirmation popup.
-   Add  <script src="logout.js"></script>  to any page that has a Logout link/button.
-   Then either:
-     - call  alabibasLogout()  from your click handler, or
-     - just give the link/button  class="logout-link"  (or data-logout) and it works by itself. */
+   Add  <script src="logout.js"></script>  to a page (before chat.js) and every "Logout" link in the
+   header (#authBox) will show a "Log out?" popup first. No other change to the page is needed.
+   It also logs out on the server, not just in the browser. */
 (function () {
-  var API = "/admin/auth_api.php", USER_KEY = "alabibasUser";
+  if (window.__alabibasLogoutLoaded) return;   // safe if the script is added twice
+  window.__alabibasLogoutLoaded = true;
+
+  var API = "/admin/auth_api.php";
   var modal, lastFocus;
 
   var css =
@@ -65,14 +67,17 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
-  // tells the server to end the session, clears the saved user, then refreshes the page
+  // ends the server session, clears the saved names, then refreshes the page
   function doLogout() {
     var btn = document.getElementById("loConfirm");
     btn.disabled = true;
     btn.textContent = "Logging out...";
 
     function finish() {
-      try { localStorage.removeItem(USER_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem("alabibasUser");
+        localStorage.removeItem("alabibasAdmin");
+      } catch (e) {}
       location.reload();
     }
 
@@ -85,11 +90,17 @@
 
   window.alabibasLogout = open;
 
-  // any element with class "logout-link" or data-logout opens the popup
+  // Runs BEFORE the page's own click code (capture phase), so it also catches the old
+  // "Logout" links that each page builds in its header, and shows the popup instead.
   document.addEventListener("click", function (e) {
-    var el = e.target.closest && e.target.closest(".logout-link, [data-logout]");
+    var el = e.target.closest && e.target.closest("a, button");
     if (!el) return;
+    var isLogout =
+      el.matches(".logout-link, [data-logout]") ||
+      (el.closest("#authBox") && el.textContent.trim() === "Logout");
+    if (!isLogout) return;
     e.preventDefault();
+    e.stopPropagation();
     open();
-  });
+  }, true);
 })();
