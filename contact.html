@@ -349,6 +349,27 @@
   });
 </script>
 
+<!-- ★★★ LOGIN: shows "Hi, Name | Logout" in the header when someone is logged in ★★★ -->
+<script>
+  // The login page saves the logged-in person under the key "alabibasUser".
+  (function () {
+    var box = document.getElementById("authBox");
+    var user = null;
+    try { user = JSON.parse(localStorage.getItem("alabibasUser")); } catch (e) {}
+    if (!box || !user) return;           // keeps the normal "Login / Register" link
+
+    box.textContent = "Hi, " + (user.name || "there") + " | ";
+    var out = document.createElement("a");
+    out.href = "#";
+    out.textContent = "Logout";
+    out.addEventListener("click", function (e) {
+      e.preventDefault();
+      localStorage.removeItem("alabibasUser");
+      location.reload();
+    });
+    box.appendChild(out);
+  })();
+</script>
 <script src="logout.js"></script>
 <script src="chat.js"></script>
 </body>
