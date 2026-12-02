@@ -59,17 +59,13 @@
     gap: 12px 60px;
   }
 
-  nav a {
-    text-transform: uppercase;
-    font-size: 0.8rem;
-  }
-
+  nav a { text-transform: uppercase; font-size: 0.8rem; }
   nav a:hover { text-decoration: underline; }
   nav a.active { font-weight: 700; }
 
   .cart-count { font-weight: 700; }
 
-  /* ---------- Cart page (Etsy-style two columns) ---------- */
+  /* ---------- Cart page ---------- */
   main { flex: 1; }
 
   .cart-page {
@@ -78,12 +74,7 @@
     padding: 32px 24px 48px;
   }
 
-  .cart-page h2.page-title {
-    font-size: 1.8rem;
-    font-weight: 600;
-    margin-bottom: 14px;
-  }
-
+  .cart-page h2.page-title { font-size: 1.8rem; font-weight: 600; margin-bottom: 14px; }
   .page-title .items-count { font-weight: 400; font-size: 1rem; color: #555; margin-left: 6px; }
 
   .assurance {
@@ -146,9 +137,7 @@
   }
 
   .item-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
-
   .item-info { min-width: 0; }
-
   .item-name { font-size: 1rem; font-weight: 500; margin-bottom: 8px; }
 
   .chip {
@@ -174,15 +163,7 @@
     margin-bottom: 12px;
   }
 
-  .link-btn {
-    background: none;
-    border: 0;
-    font: inherit;
-    font-size: 0.85rem;
-    cursor: pointer;
-    padding: 0;
-  }
-
+  .link-btn { background: none; border: 0; font: inherit; font-size: 0.85rem; cursor: pointer; padding: 0; }
   .link-btn:hover { text-decoration: underline; }
 
   .item-price { text-align: right; font-size: 1.15rem; font-weight: 600; white-space: nowrap; }
@@ -191,22 +172,10 @@
   .empty-cart { padding: 50px 0 40px; text-align: center; color: #555; }
   .empty-cart a { text-decoration: underline; }
 
-  .shop-foot {
-    border-top: 1px solid #eee6d3;
-    padding-top: 16px;
-    font-size: 0.85rem;
-  }
-
+  .shop-foot { border-top: 1px solid #eee6d3; padding-top: 16px; font-size: 0.85rem; }
   .shop-foot strong { font-weight: 600; }
-
   .note-box { margin-top: 14px; }
-
-  .note-box label {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 600;
-    margin-bottom: 6px;
-  }
+  .note-box label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; }
 
   .note-input {
     width: 100%;
@@ -251,7 +220,6 @@
   .pay-option input:focus-visible { outline: 2px solid #a36233; outline-offset: 2px; }
 
   .pay-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .pay-text { font-size: 0.85rem; }
 
   .logo {
     height: 34px;
@@ -268,44 +236,16 @@
     white-space: nowrap;
   }
 
-  .logo.visa { color: #1a1f71; font-style: italic; font-size: 1rem; letter-spacing: -0.5px; }
-  .logo.amex { background: #2e77bc; border-color: #2e77bc; color: #fff; font-size: 0.55rem; line-height: 1.1; text-align: center; }
-  .logo.mc { gap: 0; padding: 0 8px; }
-  .logo.mc i { width: 18px; height: 18px; border-radius: 50%; display: block; }
-  .logo.mc i:first-child { background: #eb001b; }
-  .logo.mc i:last-child { background: #f79e1b; margin-left: -7px; opacity: 0.9; }
-  .logo.jcb { color: #0b4ea2; font-size: 0.85rem; }
-  .logo.paypal { color: #003087; font-style: italic; }
-  .logo.paypal b { color: #009cde; font-weight: 700; }
   .logo.gcash { background: #0a6cff; border-color: #0a6cff; color: #fff; }
-  .logo.maya { background: #111; border-color: #111; color: #5fe08c; }
   .logo.cod { color: #2c3320; background: #f4efe2; border-color: #d8cfba; }
 
-  .pay-hint {
-    margin: 4px 0 0 40px;
-    font-size: 0.78rem;
-    color: #555;
-    line-height: 1.5;
-  }
-
+  .pay-hint { margin: 4px 0 0 40px; font-size: 0.78rem; color: #555; line-height: 1.5; }
   .pay-hint[hidden] { display: none; }
 
   /* ----- right: summary ----- */
-  .summary {
-    position: sticky;
-    top: 120px;
-    font-size: 0.95rem;
-  }
+  .summary { position: sticky; top: 120px; font-size: 0.95rem; }
 
-  .summary h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 14px; }
-
-  .sum-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
-  }
-
+  .sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; }
   .sum-row.muted { color: #555; }
 
   .sum-row.total {
@@ -318,13 +258,7 @@
 
   .sum-note { font-size: 0.75rem; color: #666; margin-top: -2px; }
 
-  .terms-container {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 20px 0 16px;
-    font-size: 0.85rem;
-  }
+  .terms-container { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; font-size: 0.85rem; }
 
   .terms-container input[type="checkbox"] {
     appearance: none;
@@ -359,7 +293,20 @@
   }
 
   .checkout-btn:hover { background: #1b2013; }
+  .checkout-btn:disabled { background: #7c8470; cursor: wait; }
   .checkout-btn:focus-visible, .link-btn:focus-visible, .qty-select:focus-visible { outline: 2px solid #a36233; outline-offset: 2px; }
+
+  .pay-error {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #fbe9e4;
+    color: #8a2f14;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .pay-error[hidden] { display: none; }
 
   .continue-link { display: block; text-align: center; margin-top: 14px; font-size: 0.85rem; text-decoration: underline; }
 
@@ -376,7 +323,7 @@
     .item-price { grid-column: 2; text-align: left; }
   }
 
-  /* ---------- Remove warning popup ---------- */
+  /* ---------- Popups ---------- */
   .modal {
     position: fixed;
     inset: 0;
@@ -416,18 +363,8 @@
   }
 
   .modal-box h3 { font-size: 1.1rem; font-weight: 600; }
-
-  .modal-box p {
-    font-size: 0.9rem;
-    color: #444;
-    margin: 8px 0 22px;
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-  }
+  .modal-box p { font-size: 0.9rem; color: #444; margin: 8px 0 22px; }
+  .modal-actions { display: flex; justify-content: center; gap: 12px; }
 
   .modal-btn {
     display: inline-block;
@@ -452,16 +389,10 @@
     to   { opacity: 1; transform: none; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .modal-box { animation: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { .modal-box { animation: none; } }
 
   /* Footer */
-  footer {
-    margin-top: auto;
-    background: #f8f0de;
-    padding-top: 28px;
-  }
+  footer { margin-top: auto; background: #f8f0de; padding-top: 28px; }
 
   .footer-main {
     max-width: 1000px;
@@ -474,55 +405,17 @@
     gap: 24px 40px;
   }
 
-  .footer-cols {
-    display: flex;
-    gap: 36px;
-    flex-wrap: wrap;
-  }
-
-  .footer-col h4 {
-    font-size: 1rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-
-  .footer-col a,
-  .footer-col p {
-    display: block;
-    font-size: 0.80rem;
-    color: #000;
-    text-decoration: none;
-    line-height: 1.5;
-  }
-
+  .footer-cols { display: flex; gap: 36px; flex-wrap: wrap; }
+  .footer-col h4 { font-size: 1rem; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+  .footer-col a, .footer-col p { display: block; font-size: 0.80rem; color: #000; text-decoration: none; line-height: 1.5; }
   .footer-col a:hover { text-decoration: underline; }
-
-  .socials {
-    display: flex;
-    gap: 8px;
-    margin: 4px 0 6px;
-  }
-
+  .socials { display: flex; gap: 8px; margin: 4px 0 6px; }
   .socials a { display: inline-flex; }
   .socials svg { width: 20px; height: 20px; }
+  .footer-image img { display: block; width: 200px; height: auto; }
+  .copyright { border-top: 1px solid #d8cfba; text-align: center; font-size: 0.65rem; padding: 14px 20px; }
 
-  .footer-image img {
-    display: block;
-    width: 200px;
-    height: auto;
-  }
-
-  .copyright {
-    border-top: 1px solid #d8cfba;
-    text-align: center;
-    font-size: 0.65rem;
-    padding: 14px 20px;
-  }
-
-  @media (max-width: 700px) {
-    .footer-main { justify-content: center; padding-left: 20px; }
-  }
+  @media (max-width: 700px) { .footer-main { justify-content: center; padding-left: 20px; } }
 </style>
 </head>
 
@@ -543,7 +436,6 @@
   </nav>
 </header>
 
-<!-- Main Content -->
 <main>
   <div class="cart-page">
     <h2 class="page-title">Your cart <span class="items-count" id="itemsCount"></span></h2>
@@ -562,14 +454,13 @@
           <span>Alabibas Clothing Apparel</span>
         </div>
 
-        <!-- the items are filled in by the script at the bottom -->
         <div id="cartBody"></div>
 
         <div class="shop-foot">
           <p><strong>Shipping:</strong> calculated at checkout</p>
           <div class="note-box">
             <label for="note">Add a note to Alabibas</label>
-            <input type="text" class="note-input" id="note" placeholder="Optional">
+            <input type="text" class="note-input" id="note" placeholder="Optional" maxlength="200">
           </div>
         </div>
       </section>
@@ -580,32 +471,12 @@
           <legend>How you'll pay</legend>
 
           <label class="pay-option">
-            <input type="radio" name="pay" value="Credit / debit card" checked>
-            <span class="pay-logos">
-              <span class="logo visa">VISA</span>
-              <span class="logo mc" title="Mastercard"><i></i><i></i></span>
-              <span class="logo amex">AMERICAN<br>EXPRESS</span>
-              <span class="logo jcb">JCB</span>
-            </span>
-          </label>
-
-          <label class="pay-option">
-            <input type="radio" name="pay" value="PayPal">
-            <span class="pay-logos"><span class="logo paypal"><b>Pay</b>Pal</span></span>
-          </label>
-
-          <label class="pay-option">
-            <input type="radio" name="pay" value="GCash">
+            <input type="radio" name="pay" value="gcash" checked>
             <span class="pay-logos"><span class="logo gcash">GCash</span></span>
           </label>
 
           <label class="pay-option">
-            <input type="radio" name="pay" value="Maya">
-            <span class="pay-logos"><span class="logo maya">maya</span></span>
-          </label>
-
-          <label class="pay-option">
-            <input type="radio" name="pay" value="Cash on delivery">
+            <input type="radio" name="pay" value="cod">
             <span class="pay-logos"><span class="logo cod">Cash on delivery</span></span>
           </label>
 
@@ -623,6 +494,7 @@
         </div>
 
         <button class="checkout-btn" id="checkoutBtn" type="button">Proceed to checkout</button>
+        <p class="pay-error" id="payError" role="alert" hidden></p>
         <a class="continue-link" href="products.html">Continue shopping</a>
       </aside>
 
@@ -630,7 +502,6 @@
   </div>
 </main>
 
-<!-- Footer -->
 <footer>
   <div class="footer-main">
     <div class="footer-cols">
@@ -668,7 +539,7 @@
   </div>
 </footer>
 
-<!-- Warning shown before an item is removed -->
+<!-- Remove item popup -->
 <div class="modal" id="removeModal" hidden>
   <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="removeTitle">
     <div class="modal-icon" aria-hidden="true">!</div>
@@ -681,7 +552,7 @@
   </div>
 </div>
 
-<!-- Shown when someone is not logged in -->
+<!-- Login popup -->
 <div class="modal" id="loginModal" hidden>
   <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="loginTitle">
     <div class="modal-icon" aria-hidden="true">!</div>
@@ -695,30 +566,40 @@
 </div>
 
 <script>
-  var CART_KEY = "alabibasCart";   // must be the same name used on products.html
+  var CART_KEY = "alabibasCart";   // must match products.html
+  var USER_KEY = "alabibasUser";   // saved by login.html
 
   var cartBody = document.getElementById("cartBody");
   var cartTotal = document.getElementById("cartTotal");
   var cartCount = document.getElementById("cartCount");
+  var payError = document.getElementById("payError");
+  var checkoutBtn = document.getElementById("checkoutBtn");
 
   function getCart() {
     try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
     catch (e) { return []; }
   }
 
-  function saveCart(cart) {
-    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  function saveCart(cart) { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+
+  function getUser() {
+    try { return JSON.parse(localStorage.getItem(USER_KEY)); }
+    catch (e) { return null; }
   }
 
   function peso(n) {
     return "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  // makes sure text can't be read as HTML
   function esc(text) {
     var div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  function showError(msg) {
+    payError.textContent = msg;
+    payError.hidden = !msg;
   }
 
   function render() {
@@ -728,8 +609,7 @@
     cartBody.innerHTML = "";
 
     if (cart.length === 0) {
-      cartBody.innerHTML =
-        '<p class="empty-cart">Your cart is empty. <a href="products.html">Browse products</a></p>';
+      cartBody.innerHTML = '<p class="empty-cart">Your cart is empty. <a href="products.html">Browse products</a></p>';
     }
 
     cart.forEach(function (item, index) {
@@ -737,7 +617,6 @@
       total += lineTotal;
       count += item.qty;
 
-      // quantity dropdown: 1-10, plus the current value if it is higher
       var max = Math.max(10, item.qty);
       var options = "";
       for (var q = 1; q <= max; q++) {
@@ -763,18 +642,17 @@
     cartTotal.textContent = peso(total);
     document.getElementById("itemsTotal").textContent = peso(total);
     cartCount.textContent = count ? "(" + count + ")" : "";
-    document.getElementById("itemsCount").textContent = count ? "(" + count + (count === 1 ? " item)" : " items)") : "";
-    document.getElementById("totalItems").textContent = count ? "(" + count + (count === 1 ? " item)" : " items)") : "";
+    var label = count ? "(" + count + (count === 1 ? " item)" : " items)") : "";
+    document.getElementById("itemsCount").textContent = label;
+    document.getElementById("totalItems").textContent = label;
   }
 
-  // remove button -> ask first, don't delete yet
   cartBody.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-action='remove']");
     if (!btn) return;
     openRemoveModal(Number(btn.dataset.index));
   });
 
-  // quantity dropdown
   cartBody.addEventListener("change", function (e) {
     var sel = e.target.closest("select[data-action='qty']");
     if (!sel) return;
@@ -788,11 +666,8 @@
 
   // ----- payment method -----
   var PAY_HINTS = {
-    "Credit / debit card": "Visa, Mastercard, American Express and JCB accepted. You'll enter your card details at checkout.",
-    "PayPal": "You'll be sent to PayPal to complete your payment.",
-    "GCash": "You'll be sent to GCash to approve your payment.",
-    "Maya": "You'll be sent to Maya to approve your payment.",
-    "Cash on delivery": "Pay in cash when your order arrives."
+    "gcash": "You'll be sent to GCash's secure page to approve your payment. Your order is confirmed once the payment goes through.",
+    "cod": "Pay in cash when your order arrives. Please prepare the exact amount if possible."
   };
 
   function selectedPayment() {
@@ -805,28 +680,19 @@
     var text = PAY_HINTS[selectedPayment()] || "";
     hint.textContent = text;
     hint.hidden = !text;
+    checkoutBtn.textContent = selectedPayment() === "gcash" ? "Pay with GCash" : "Place order (Cash on delivery)";
   }
 
   document.getElementById("payMethods").addEventListener("change", updatePayHint);
   updatePayHint();
 
-  // ----- login check -----
-  // A login page should save this key when someone logs in:
-  //   localStorage.setItem("alabibasUser", JSON.stringify({ name: "..." }));
-  // and remove it when they log out:  localStorage.removeItem("alabibasUser");
-  var USER_KEY = "alabibasUser";
+  // ----- header: logged in user -----
+  function isLoggedIn() { return !!getUser(); }
 
-  function isLoggedIn() {
-    try { return !!localStorage.getItem(USER_KEY); }
-    catch (e) { return false; }
-  }
-
-  // ----- header: show who is logged in (with a Logout link) -----
   function updateAuthBox() {
     var box = document.getElementById("authBox");
-    var user = null;
-    try { user = JSON.parse(localStorage.getItem(USER_KEY)); } catch (e) {}
-    if (!user) return;                     // keeps the normal "Login / Register" link
+    var user = getUser();
+    if (!user) return;
 
     box.textContent = "Hi, " + (user.name || "there") + " | ";
     var out = document.createElement("a");
@@ -842,6 +708,7 @@
 
   updateAuthBox();
 
+  // ----- login popup -----
   var loginModal = document.getElementById("loginModal");
 
   function openLoginModal() {
@@ -852,39 +719,73 @@
   function closeLoginModal() { loginModal.hidden = true; }
 
   document.getElementById("loginCancel").addEventListener("click", closeLoginModal);
-
-  // clicking the dark area outside the box, or pressing Esc, also closes it
-  loginModal.addEventListener("click", function (e) {
-    if (e.target === loginModal) closeLoginModal();
-  });
-
+  loginModal.addEventListener("click", function (e) { if (e.target === loginModal) closeLoginModal(); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !loginModal.hidden) closeLoginModal();
   });
 
-  document.getElementById("checkoutBtn").addEventListener("click", function () {
-    if (getCart().length === 0) {
-      alert("Your cart is empty. Add a product first.");
-      return;
-    }
-    // must be logged in to check out
-    if (!isLoggedIn()) {
-      openLoginModal();
-      return;
-    }
-    if (!document.getElementById("terms").checked) {
-      alert("Please agree to the Terms and conditions first.");
-      return;
-    }
+  // ----- checkout -----
+  function setBusy(busy) {
+    checkoutBtn.disabled = busy;
+    if (busy) checkoutBtn.textContent = "Please wait...";
+    else updatePayHint();
+  }
 
-    alert("Thank you! Your order has been placed.\nPayment method: " + selectedPayment());
-    localStorage.removeItem(CART_KEY);
-    document.getElementById("terms").checked = false;
-    document.getElementById("note").value = "";
-    render();
+  // Sends the order to our server. The server works out the real total itself.
+  function postJSON(url, body) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+        return data;
+      });
+    });
+  }
+
+  checkoutBtn.addEventListener("click", function () {
+    showError("");
+    var cart = getCart();
+
+    if (cart.length === 0) { showError("Your cart is empty. Add a product first."); return; }
+    if (!isLoggedIn()) { openLoginModal(); return; }
+    if (!document.getElementById("terms").checked) { showError("Please agree to the Terms and conditions first."); return; }
+
+    var user = getUser();
+    var method = selectedPayment();
+
+    var order = {
+      customer: { name: user.name || "", email: user.email || "" },
+      note: document.getElementById("note").value.trim(),
+      items: cart.map(function (i) {
+        return { name: i.name, size: i.size, qty: i.qty };   // no prices: the server looks them up
+      })
+    };
+
+    setBusy(true);
+
+    if (method === "gcash") {
+      // 1) server creates a GCash payment session  2) we send the customer to GCash
+      postJSON("/api/pay/gcash", order)
+        .then(function (data) {
+          sessionStorage.setItem("alabibasPendingOrder", data.orderId);
+          window.location.href = data.checkoutUrl;
+        })
+        .catch(function (err) { showError(err.message); setBusy(false); });
+    } else {
+      // Cash on delivery: server just saves the order
+      postJSON("/api/orders/cod", order)
+        .then(function (data) {
+          localStorage.removeItem(CART_KEY);
+          window.location.href = "order-success.html?order=" + encodeURIComponent(data.orderId);
+        })
+        .catch(function (err) { showError(err.message); setBusy(false); });
+    }
   });
 
-  // ----- warning popup before removing an item -----
+  // ----- remove popup -----
   var removeModal = document.getElementById("removeModal");
   var removeName = document.getElementById("removeName");
   var removeIndex = null;
@@ -914,12 +815,7 @@
   });
 
   document.getElementById("removeCancel").addEventListener("click", closeRemoveModal);
-
-  // clicking the dark area outside the box, or pressing Esc, also cancels
-  removeModal.addEventListener("click", function (e) {
-    if (e.target === removeModal) closeRemoveModal();
-  });
-
+  removeModal.addEventListener("click", function (e) { if (e.target === removeModal) closeRemoveModal(); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !removeModal.hidden) closeRemoveModal();
   });
