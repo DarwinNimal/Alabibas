@@ -41,7 +41,7 @@
   function check() {
     if (!orderId) return show(false, "Order not found", "We couldn't find your order.");
 
-    fetch("/api/orders/" + encodeURIComponent(orderId))
+    fetch("/admin/pay_api.php?action=order&id=" + encodeURIComponent(orderId))
       .then(function (r) { return r.json(); })
       .then(function (o) {
         if (o.status === "paid") {

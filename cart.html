@@ -735,6 +735,7 @@
       body: JSON.stringify(body)
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
+        if (res.status === 401) { openLoginModal(); throw new Error("Please log in first."); }
         if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
         return data;
       });
@@ -753,7 +754,6 @@
     var method = selectedPayment();
 
     var order = {
-      customer: { name: user.name || "", email: user.email || "" },
       note: document.getElementById("note").value.trim(),
       items: cart.map(function (i) {
         return { name: i.name, size: i.size, qty: i.qty };   // no prices: the server looks them up
@@ -764,7 +764,7 @@
 
     if (method === "gcash") {
       // 1) server creates a GCash payment session  2) we send the customer to GCash
-      postJSON("/api/pay/gcash", order)
+      postJSON("/admin/pay_api.php?action=gcash", order)
         .then(function (data) {
           sessionStorage.setItem("alabibasPendingOrder", data.orderId);
           window.location.href = data.checkoutUrl;
@@ -772,7 +772,7 @@
         .catch(function (err) { showError(err.message); setBusy(false); });
     } else {
       // Cash on delivery: server just saves the order
-      postJSON("/api/orders/cod", order)
+      postJSON("/admin/pay_api.php?action=cod", order)
         .then(function (data) {
           localStorage.removeItem(CART_KEY);
           window.location.href = "order-success.html?order=" + encodeURIComponent(data.orderId);
