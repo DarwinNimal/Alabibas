@@ -16,9 +16,9 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 #chat{display:grid;grid-template-columns:260px 1fr;height:70vh;background:#fff;border:1px solid var(--line)}
 #cl{overflow:auto;border-right:1px solid var(--line)}#cl div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}#cl div.on{background:var(--bg)}
 #cl small{display:block;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{background:#b00020;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;float:right}
-#pane{display:flex;flex-direction:column;min-width:0}#ms{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+#pane{display:flex;flex-direction:column;min-width:0;position:relative}#ms{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
 .m{max-width:70%;padding:7px 10px;background:#eee;border-radius:12px;align-self:flex-start;word-wrap:break-word}.m.me{background:var(--ink);color:#fff;align-self:flex-end}
-#rf{display:flex;border-top:1px solid var(--line)}#rf input{flex:1;border:0;padding:12px}
+#rf{border-top:1px solid var(--line)}
 @media(max-width:700px){#chat{grid-template-columns:1fr;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
 </style></head><body>
 <nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
@@ -31,8 +31,9 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 <p class="hint">Products with a price of 0 are hidden from the store. Use the same category name (like Tops) to group products together.</p>
 <div class="wrap"><table><thead><tr><th>Product</th><th>Price (&#8369;)</th><th>Stock type</th><th>In stock</th><th>Sold</th><th>Record sale</th><th></th></tr></thead><tbody id="pb"></tbody></table></div></section>
 <section id="chatv" class="hide"><div id="chat"><div id="cl"></div><div id="pane"><div id="ms"><p style="padding:12px;color:#666">Select a customer to start chatting.</p></div>
-<form id="rf" class="hide"><input id="rt" placeholder="Write a reply..." maxlength="2000"><button class="a">Send</button></form></div></div></section>
+<div id="rf" class="hide"></div></div></div></section>
 </main>
+<script src="/chat-ui.js"></script>
 <script>
 const $=q=>document.querySelector(q);
 const api=async(a,b,qs='')=>{const r=await fetch('api.php?action='+a+qs,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});
@@ -58,15 +59,25 @@ $('#af').onsubmit=async e=>{e.preventDefault();const f=e.target;
  if(await api('add_product',{name:f.name.value,category:f.category.value,price:f.price.value,image:f.image.value,sizes:f.sizes.value,stock_type:f.stock_type.value,quantity:f.quantity.value}))f.reset();loadP()};
 
 // ---- chat (checks for new messages every few seconds) ----
+const MEDIA='/admin/chat_media.php';
 let cur=null,last=0;
-const bub=m=>`<div class="m ${m.sender==='admin'?'me':''}">${esc(m.text)}</div>`;
+// message text goes in a data attribute and is shown by AbChatUI (text, photo, GIF, sticker or like)
+const bub=m=>`<div class="m ${m.sender==='admin'?'me':''}" data-t="${esc(m.text)}"></div>`;
+const scrollDown=()=>{$('#ms').scrollTop=1e9};
 async function loadC(){const cs=await api('conversations');if(!cs)return;
  const tot=cs.reduce((a,c)=>a+ +c.unread,0);$('#tot').textContent=tot;$('#tot').classList.toggle('hide',!tot);
  document.title=(tot?'('+tot+') ':'')+'Admin | ALABIBAS';
- $('#cl').innerHTML=cs.map(c=>`<div data-id="${esc(c.customer_id)}" class="${c.customer_id===cur?'on':''}">${+c.unread?`<span class="badge">${c.unread}</span>`:''}<b>${esc(c.name||'Customer '+c.customer_id)}</b><small>${esc(c.last_text)}</small></div>`).join('')||'<p style="padding:12px;color:#666">No conversations yet.</p>';
+ $('#cl').innerHTML=cs.map(c=>`<div data-id="${esc(c.customer_id)}" class="${c.customer_id===cur?'on':''}">${+c.unread?`<span class="badge">${c.unread}</span>`:''}<b>${esc(c.name||'Customer '+c.customer_id)}</b><small>${esc(AbChatUI.preview(c.last_text))}</small></div>`).join('')||'<p style="padding:12px;color:#666">No conversations yet.</p>';
  document.querySelectorAll('#cl [data-id]').forEach(d=>d.onclick=()=>{cur=d.dataset.id;last=0;$('#ms').innerHTML='';$('#rf').classList.remove('hide');loadM();loadC()})}
 async function loadM(){if(!cur)return;const ms=await api('messages',null,`&cid=${encodeURIComponent(cur)}&after=${last}`);if(!ms||!ms.length)return;
- $('#ms').insertAdjacentHTML('beforeend',ms.map(bub).join(''));last=+ms[ms.length-1].id;$('#ms').scrollTop=1e9}
-$('#rf').onsubmit=async e=>{e.preventDefault();const t=$('#rt').value.trim();if(!t||!cur)return;$('#rt').value='';await api('reply',{cid:cur,text:t});loadM();loadC()};
+ $('#ms').insertAdjacentHTML('beforeend',ms.map(bub).join(''));
+ $('#ms').querySelectorAll('.m[data-t]').forEach(d=>{AbChatUI.fillBubble(d,d.dataset.t,MEDIA,scrollDown);d.removeAttribute('data-t')});
+ last=+ms[ms.length-1].id;scrollDown()}
+
+// message bar: + / photo / sticker / GIF / text + emoji / like
+const comp=AbChatUI.createComposer({compact:false,mediaApi:MEDIA,cid:()=>cur,placeholder:'Write a reply...',maxLen:2000,
+ onSend:async t=>{if(!cur)return;await api('reply',{cid:cur,text:t});loadM();loadC()}});
+$('#rf').appendChild(comp.el);
+
 loadP();loadC();setInterval(loadM,2000);setInterval(loadC,4000);
 </script></body></html>
