@@ -58,6 +58,8 @@
     $("loggedInText").textContent = "Hi, " + (r.j.name || "there") + "! You're signed in as " + r.j.email + ".";
     $("continueLink").href = nextPage();
     $("logoutBtn").onclick = function () {
+      // shows the "Log out?" popup from logout.js (falls back to logging out directly if logout.js is missing)
+      if (window.alabibasLogout) return window.alabibasLogout();
       call("logout", {}).then(function () { try { localStorage.removeItem(USER_KEY); } catch (e) {} location.reload(); });
     };
   });

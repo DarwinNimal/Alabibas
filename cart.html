@@ -698,11 +698,7 @@
     var out = document.createElement("a");
     out.href = "#";
     out.textContent = "Logout";
-    out.addEventListener("click", function (e) {
-      e.preventDefault();
-      localStorage.removeItem(USER_KEY);
-      location.reload();
-    });
+    out.className = "logout-link";   // logout.js shows the "Log out?" popup
     box.appendChild(out);
   }
 
@@ -823,6 +819,7 @@
   render();
 </script>
 
+<script src="logout.js"></script>
 <script src="chat.js"></script>
 </body>
 </html>
