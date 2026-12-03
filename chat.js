@@ -10,7 +10,7 @@
   var css = "#ab-chat-btn{position:fixed;right:20px;bottom:20px;z-index:50;width:58px;height:58px;border:0;border-radius:50%;background:#a36233;color:#fff;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}#ab-chat-btn:hover{background:#8a5630}#ab-chat-btn svg{width:28px;height:28px}" +
   "#ab-chat-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#b3261e;color:#fff;font-size:.68rem;font-weight:600;line-height:20px;text-align:center}[hidden]{display:none!important}" +
   "#ab-chat-panel{position:fixed;right:20px;bottom:90px;z-index:50;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:calc(100vh - 110px);display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.35);font-family:'Poppins',Arial,sans-serif;color:#000}#ab-chat-panel *{box-sizing:border-box}" +
-  ".ab-head{background:#b0b998;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}.ab-head strong{display:block;font-size:.95rem;font-weight:600}.ab-head small{font-size:.7rem}" +
+  ".ab-head{background:#b0b998;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}.ab-head strong{display:block;font-size:.95rem;font-weight:600}.ab-head small{font-size:.7rem}.ab-title{display:flex;width:max-content;max-width:100%;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:.95rem;font-weight:600}.ab-title:hover{text-decoration:underline}.ab-title svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}" +
   ".ab-actions{display:flex;align-items:center;gap:4px}.ab-expand{color:#fff;display:inline-flex;padding:6px;border-radius:6px}.ab-expand:hover{background:rgba(255,255,255,.2)}.ab-expand svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
   ".ab-close{background:none;border:0;color:#fff;font-size:1.5rem;cursor:pointer;line-height:1}" +
   ".ab-msgs{flex:1;overflow-y:auto;padding:14px;background:#fbf8f1;display:flex;flex-direction:column;gap:8px}.ab-row{display:flex;max-width:80%}.ab-row.me{align-self:flex-end}.ab-row.them{align-self:flex-start}" +
@@ -31,13 +31,13 @@
   var badge = el("span"); badge.id = "ab-chat-badge"; badge.hidden = true; btn.appendChild(badge);
   var panel = el("section"); panel.id = "ab-chat-panel"; panel.hidden = true;
   var head = el("div", "ab-head"), info = el("div");
-  info.appendChild(el("strong", "", "Chat with ALABIBAS")); info.appendChild(el("small", "", "Support hours: 8AM \u2013 5PM"));
+  var title = el("a", "ab-title"); title.href = "chat.html"; title.title = "Open full chat room"; title.setAttribute("aria-label", "Chat with ALABIBAS - open full chat room");
+  title.appendChild(document.createTextNode("Chat with ALABIBAS")); title.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>');
+  info.appendChild(title); info.appendChild(el("small", "", "Support hours: 8AM \u2013 5PM"));
 
   var actions = el("div", "ab-actions");
-  var expand = el("a", "ab-expand"); expand.href = "chat.html"; expand.title = "Open full chat"; expand.setAttribute("aria-label", "Open full chat");
-  expand.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
   var closeBtn = el("button", "ab-close", "\u00d7"); closeBtn.type = "button"; closeBtn.setAttribute("aria-label", "Close chat");
-  actions.appendChild(expand); actions.appendChild(closeBtn);
+  actions.appendChild(closeBtn);
   head.appendChild(info); head.appendChild(actions);
 
   var body = el("div"); body.style.cssText = "display:flex;flex-direction:column;flex:1;min-height:0";
