@@ -238,6 +238,12 @@
 
   .logo.gcash { background: #0a6cff; border-color: #0a6cff; color: #fff; }
   .logo.cod { color: #2c3320; background: #f4efe2; border-color: #d8cfba; }
+  .logo-img { height: 34px; width: auto; max-width: 150px; object-fit: contain; display: block; }
+  .logo.maya { background: #00a651; border-color: #00a651; color: #fff; }
+  .logo.grabpay { background: #00b14f; border-color: #00b14f; color: #fff; }
+  .logo.shopeepay { background: #ee4d2d; border-color: #ee4d2d; color: #fff; }
+  .logo.qrph { background: #1b3a8a; border-color: #1b3a8a; color: #fff; }
+  .logo.card { background: #fff; color: #2c3320; border-color: #2c3320; }
 
   .pay-hint { margin: 4px 0 0 40px; font-size: 0.78rem; color: #555; line-height: 1.5; }
   .pay-hint[hidden] { display: none; }
@@ -476,6 +482,31 @@
           </label>
 
           <label class="pay-option">
+            <input type="radio" name="pay" value="maya">
+            <span class="pay-logos"><span class="logo maya">Maya</span></span>
+          </label>
+
+          <label class="pay-option">
+            <input type="radio" name="pay" value="grabpay">
+            <span class="pay-logos"><span class="logo grabpay">GrabPay</span></span>
+          </label>
+
+          <label class="pay-option">
+            <input type="radio" name="pay" value="shopeepay">
+            <span class="pay-logos"><span class="logo shopeepay">ShopeePay</span></span>
+          </label>
+
+          <label class="pay-option">
+            <input type="radio" name="pay" value="qrph">
+            <span class="pay-logos"><span class="logo qrph">QR Ph</span></span>
+          </label>
+
+          <label class="pay-option">
+            <input type="radio" name="pay" value="card">
+            <span class="pay-logos"><span class="logo card">Credit / Debit card</span></span>
+          </label>
+
+          <label class="pay-option">
             <input type="radio" name="pay" value="cod">
             <span class="pay-logos"><span class="logo cod">Cash on delivery</span></span>
           </label>
@@ -676,9 +707,26 @@
   });
 
   // ----- payment method -----
+  var ONLINE_HINT = " Your order is confirmed once the payment goes through.";
+
   var PAY_HINTS = {
-    "gcash": "You'll be sent to GCash's secure page to approve your payment. Your order is confirmed once the payment goes through.",
+    "gcash": "You'll be sent to a secure page to approve your payment with GCash." + ONLINE_HINT,
+    "maya": "You'll be sent to a secure page to approve your payment with Maya." + ONLINE_HINT,
+    "grabpay": "You'll be sent to a secure page to approve your payment with GrabPay." + ONLINE_HINT,
+    "shopeepay": "You'll be sent to a secure page to approve your payment with ShopeePay." + ONLINE_HINT,
+    "qrph": "You'll see a QR code to scan with any bank or e-wallet app that supports QR Ph." + ONLINE_HINT,
+    "card": "You'll be sent to a secure page to enter your credit or debit card details." + ONLINE_HINT,
     "cod": "Pay in cash when your order arrives. Please prepare the exact amount if possible."
+  };
+
+  var PAY_BUTTONS = {
+    "gcash": "Pay with GCash",
+    "maya": "Pay with Maya",
+    "grabpay": "Pay with GrabPay",
+    "shopeepay": "Pay with ShopeePay",
+    "qrph": "Pay with QR Ph",
+    "card": "Pay with card",
+    "cod": "Place order (Cash on delivery)"
   };
 
   function selectedPayment() {
@@ -691,11 +739,24 @@
     var text = PAY_HINTS[selectedPayment()] || "";
     hint.textContent = text;
     hint.hidden = !text;
-    checkoutBtn.textContent = selectedPayment() === "gcash" ? "Pay with GCash" : "Place order (Cash on delivery)";
+    checkoutBtn.textContent = PAY_BUTTONS[selectedPayment()] || "Proceed to checkout";
   }
 
   document.getElementById("payMethods").addEventListener("change", updatePayHint);
   updatePayHint();
+
+  // Show the official logo from images/pay/<method>.png when that file exists.
+  // If a file is missing, the plain text label stays, so nothing looks broken.
+  document.querySelectorAll("#payMethods .pay-option input").forEach(function (input) {
+    var box = input.parentNode.querySelector(".pay-logos");
+    var label = box && box.firstElementChild;
+    if (!label) return;
+    var img = new Image();
+    img.className = "logo-img";
+    img.alt = label.textContent;
+    img.onload = function () { box.replaceChild(img, label); };
+    img.src = "images/pay/" + input.value + ".png";
+  });
 
   // ----- header: logged in user -----
   function isLoggedIn() { return !!getUser(); }
@@ -773,9 +834,9 @@
 
     setBusy(true);
 
-    if (method === "gcash") {
-      // 1) server creates a GCash payment session  2) we send the customer to GCash
-      postJSON("/admin/pay_api.php?action=gcash", order)
+    if (method !== "cod") {
+      // 1) server creates a payment page for the chosen method  2) we send the customer there
+      postJSON("/admin/pay_api.php?action=online&method=" + encodeURIComponent(method), order)
         .then(function (data) {
           sessionStorage.setItem("alabibasPendingOrder", data.orderId);
           window.location.href = data.checkoutUrl;
