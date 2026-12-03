@@ -26,29 +26,58 @@
   </div>
 
 <script>
+  var USER_KEY = "alabibasUser";
+
+  // IMPORTANT: same getUser() / cartKey() as cart.html and products.html
+  function getUser() {
+    try { return JSON.parse(localStorage.getItem(USER_KEY)); }
+    catch (e) { return null; }
+  }
+
+  function cartKey() {
+    var u = getUser();
+    var id = u && (u.id || u.email || u.username);
+    return "alabibasCart_" + (id ? id : "guest");
+  }
+
   var orderId = new URLSearchParams(location.search).get("order");
   var tries = 0;
 
-  function show(ok, title, msg) {
+  function show(ok, title, msg, btnText, btnHref) {
     var icon = document.getElementById("icon");
     icon.textContent = ok ? "✓" : "!";
     icon.className = "icon" + (ok ? " ok" : "");
     document.getElementById("title").textContent = title;
     document.getElementById("msg").textContent = msg;
-    document.getElementById("btn").hidden = false;
+    var btn = document.getElementById("btn");
+    if (btnText) btn.textContent = btnText;
+    if (btnHref) btn.href = btnHref;
+    btn.hidden = false;
   }
 
   function check() {
     if (!orderId) return show(false, "Order not found", "We couldn't find your order.");
 
     fetch("/admin/pay_api.php?action=order&id=" + encodeURIComponent(orderId))
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.status === 401) {
+          show(false, "Please log in", "Log in to see the result of your order.",
+               "Login / Register", "login.html?next=" + encodeURIComponent("payment-success.html?order=" + orderId));
+          return null;
+        }
+        return r.json();
+      })
       .then(function (o) {
+        if (o === null) return;
+
         if (o.status === "paid") {
-          localStorage.removeItem("alabibasCart");       // payment confirmed -> clear the cart
+          localStorage.removeItem(cartKey());            // payment confirmed -> clear this customer's cart
           sessionStorage.removeItem("alabibasPendingOrder");
           document.getElementById("orderLine").textContent = "Order no. " + o.id;
           show(true, "Payment received!", "Thank you for your GCash payment. We'll start preparing your order.");
+        } else if (o.status === "cancelled") {
+          show(false, "Payment was not completed", "Your order was cancelled and you were not charged. Your items are still in your cart.",
+               "Back to cart", "cart.html");
         } else if (++tries < 10) {
           setTimeout(check, 2000);                       // GCash can take a few seconds to confirm
         } else {
