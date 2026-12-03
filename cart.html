@@ -223,7 +223,7 @@
 
   .logo {
     height: 34px;
-    width: 190px;
+    width: 160px;
     padding: 0 10px;
     border: 1px solid #ddd;
     border-radius: 6px;
@@ -236,11 +236,11 @@
     white-space: nowrap;
   }
 
-  .logo.gcash { background: #0a6cff; border-color: #0a6cff; color: #fff; }
+  .logo.gcash { background: #fff; border-color: #ddd; color: #0a6cff; }
   .logo.cod { color: #2c3320; background: #f4efe2; border-color: #d8cfba; }
-  .logo-img { height: 34px; width: 190px; object-fit: contain; border-radius: 6px; display: block; }
-  .logo-img.gcash { background: #0a6cff; }   /* fills the empty space so the logo looks full width; match your image's color */
-  .logo-img.maya { background: #000; }
+  .logo-img { height: 34px; width: 160px; box-sizing: border-box; padding: 6px 14px; object-fit: contain; border: 1px solid #ddd; border-radius: 6px; display: block; }
+  .logo-img.gcash { background: #fff; }
+  .logo-img.maya { background: #000; border-color: #000; }
   .logo.maya { background: #00a651; border-color: #00a651; color: #fff; }
   .logo.card { background: #fff; color: #2c3320; border-color: #2c3320; }
 
