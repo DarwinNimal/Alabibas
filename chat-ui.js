@@ -55,7 +55,13 @@
     ".abui-lb{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}",
     ".abui-lb img{max-width:92vw;max-height:92vh;border-radius:8px}"
   ].join("");
-  var styleEl = document.createElement("style"); styleEl.textContent = css; document.head.appendChild(styleEl);
+  var styleEl = document.createElement("style"); styleEl.textContent = css; document.head.appendChild(styleEl);   // also used by the photo viewer
+  var styledRoots = [];
+  function styleRoot(root) {   // the chat popup lives in a shadow root and needs its own copy
+    if (!root || styledRoots.indexOf(root) > -1) return;
+    styledRoots.push(root);
+    var s = document.createElement("style"); s.textContent = css; root.appendChild(s);
+  }
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
   function iconBtn(cls, html, label) {
@@ -127,6 +133,7 @@
   function createComposer(o) {
     var maxLen = o.maxLen || 500, sending = false, popName = "", gifLoaded = false, gifTimer = null;
 
+    styleRoot(o.root);
     var wrap = el("div", "abui-wrap");
     var bar = el("div", "abui-bar");
 
@@ -218,7 +225,7 @@
     stkBtn.addEventListener("click", function () { setPop(popName === "sticker" ? "" : "sticker"); });
     gifBtn.addEventListener("click", function () { setPop(popName === "gif" ? "" : "gif"); });
     plus.addEventListener("click", function () { tools.hidden = !tools.hidden; if (tools.hidden) setPop(""); });
-    document.addEventListener("click", function (e) { if (popName && !wrap.contains(e.target)) setPop(""); });
+    document.addEventListener("click", function (e) { if (popName && e.composedPath().indexOf(wrap) < 0) setPop(""); });
 
     // ---- sending ----
     function sendToken(t) {
