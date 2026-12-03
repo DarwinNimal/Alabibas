@@ -33,14 +33,26 @@
   header {
     background: var(--cream);
     text-align: center;
-    padding: 20px 20px 14px;
+    padding: 14px 24px;
     box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
     position: relative;
     z-index: 1;
   }
 
-  header h1 { margin-bottom: 8px; line-height: 0; }
+  header h1 { line-height: 0; }
   header h1 img { max-height: 48px; width: auto; }
+
+  .top-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .top-row h1 { grid-column: 2; }
+
+  .login-reg { grid-column: 3; justify-self: end; font-size: 0.7rem; }
+  .login-reg a:hover { text-decoration: underline; }
 
   nav {
     display: flex;
@@ -264,7 +276,10 @@
 </svg>
 
 <header>
-  <h1><a href="index.html"><img src="images/logo.webp" alt="ALABIBAS"></a></h1>
+  <div class="top-row">
+    <h1><a href="index.html"><img src="images/logo.webp" alt="ALABIBAS"></a></h1>
+    <span class="login-reg" id="authBox"><a href="login.html?next=contact.html" id="authLink">Login / Register</a></span>
+  </div>
 
   <nav>
     <a href="index.html">Home</a>
@@ -347,6 +362,20 @@
     document.getElementById("status").textContent = "Message sent. Thank you!";
     this.reset();
   });
+</script>
+<script>
+  // shows "Hi, Name | Logout" when logged in (the Logout link opens the popup from logout.js)
+  (function () {
+    var box = document.getElementById("authBox");
+    var user = null;
+    try { user = JSON.parse(localStorage.getItem("alabibasUser")); } catch (e) {}
+    if (!box || !user) return;
+    box.textContent = "Hi, " + (user.name || "there") + " | ";
+    var out = document.createElement("a");
+    out.href = "#";
+    out.textContent = "Logout";
+    box.appendChild(out);
+  })();
 </script>
 <script src="logout.js"></script>
 <script src="chat.js"></script>
