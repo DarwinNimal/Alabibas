@@ -13,13 +13,13 @@ input,select,button.a{padding:7px;font:inherit;border:1px solid #ccc}input[type=
 button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer}button.del{background:#fff;border:1px solid #b00020;color:#b00020;padding:6px 10px;cursor:pointer}
 .add{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}.hint{color:#666;margin:0 0 14px;font-size:13px}
 .tag{padding:2px 8px;border:1px solid var(--line);font-size:12px}.out{color:#b00020}
-#chat{display:grid;grid-template-columns:260px 1fr;height:70vh;background:#fff;border:1px solid var(--line)}
+#chat{display:grid;grid-template-columns:260px 1fr;grid-template-rows:minmax(0,1fr);height:70vh;background:#fff;border:1px solid var(--line);overflow:hidden}
 #cl{overflow:auto;border-right:1px solid var(--line)}#cl div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}#cl div.on{background:var(--bg)}
 #cl small{display:block;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{background:#b00020;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;float:right}
-#pane{display:flex;flex-direction:column;min-width:0;position:relative}#ms{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+#pane{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}#ms{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}#ms .m{flex:none}#ms img,#ms video{max-width:260px;max-height:260px;height:auto}
 .m{max-width:70%;padding:7px 10px;background:#eee;border-radius:12px;align-self:flex-start;word-wrap:break-word}.m.me{background:var(--ink);color:#fff;align-self:flex-end}
-#rf{border-top:1px solid var(--line)}
-@media(max-width:700px){#chat{grid-template-columns:1fr;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
+#rf{flex:none;border-top:1px solid var(--line)}
+@media(max-width:700px){#chat{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
 </style></head><body>
 <nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
 <main>
