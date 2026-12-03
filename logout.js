@@ -78,7 +78,7 @@
         // keep this account's cart under its email, then empty the cart everyone sees
         var u = JSON.parse(localStorage.getItem("alabibasUser") || "null");
         var cart = localStorage.getItem("alabibasCart");
-        if (u && u.email && cart && cart !== "[]") localStorage.setItem("alabibasCart:" + String(u.email).toLowerCase(), cart);
+        if (u && u.email && cart && cart !== "[]") localStorage.setItem("alabibasCart:" + String(u.email).toLowerCase(), cart);   // no email known: cart is just emptied
         localStorage.removeItem("alabibasCart");
       } catch (e) {}
       try {
