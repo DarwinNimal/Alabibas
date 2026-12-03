@@ -721,7 +721,7 @@
   document.getElementById("payMethods").addEventListener("change", updatePayHint);
   updatePayHint();
 
-  // Show the official logo from images/pay/<method>.png when that file exists.
+  // Show the official logo from pay/<method>.png (pay/gcash.png, pay/maya.png, ...) when that file exists.
   // If a file is missing, the plain text label stays, so nothing looks broken.
   document.querySelectorAll("#payMethods .pay-option input").forEach(function (input) {
     var box = input.parentNode.querySelector(".pay-logos");
@@ -731,7 +731,7 @@
     img.className = "logo-img";
     img.alt = label.textContent;
     img.onload = function () { box.replaceChild(img, label); };
-    img.src = "images/pay/" + input.value + ".png";
+    img.src = "pay/" + input.value + ".png";
   });
 
   // ----- header: logged in user -----
