@@ -132,6 +132,37 @@
   .message[hidden] { display: none; }
   .message.error { color: #b3261e; }
 
+
+  /* ---------- Tracking result ---------- */
+  .result {
+    width: calc(100% - 40px);
+    max-width: 520px;
+    margin: 24px auto 0;
+    border: 1px solid #d8cfba;
+    border-radius: 16px;
+    padding: 20px 22px 8px;
+    background: #fff;
+  }
+
+  .result[hidden] { display: none; }
+  .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid #eee6d3; }
+  .result-code { font-size: 0.7rem; color: #666; }
+  .result-code strong { display: block; font-size: 1.05rem; color: #000; letter-spacing: 0.5px; }
+  .badge { background: #2c3320; color: #fff; border-radius: 999px; padding: 4px 14px; font-size: 0.72rem; font-weight: 600; }
+  .badge.warn { background: #a36233; }
+  .result-items { font-size: 0.78rem; color: #444; padding: 12px 0; border-bottom: 1px solid #eee6d3; line-height: 1.6; }
+
+  .timeline { list-style: none; padding: 14px 0 6px; }
+  .timeline li { position: relative; padding: 0 0 18px 28px; font-size: 0.8rem; }
+  .timeline li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #c9c2ae; }
+  .timeline li::after { content: ""; position: absolute; left: 8px; top: 17px; bottom: -3px; width: 2px; background: #e4dcc7; }
+  .timeline li:last-child::after { display: none; }
+  .timeline li.latest::before { background: #2c3320; box-shadow: 0 0 0 4px rgba(44, 51, 32, 0.15); }
+  .timeline li.latest .t-label { font-weight: 700; }
+  .t-label { display: block; font-weight: 500; }
+  .t-note { display: block; color: #555; font-size: 0.74rem; }
+  .t-time { display: block; color: #777; font-size: 0.7rem; margin-top: 2px; }
+
   /* ---------- Quick links ---------- */
   .quick-links {
     max-width: 720px;
@@ -244,6 +275,16 @@
     </form>
   </section>
 
+  <!-- Tracking result -->
+  <section class="result" id="result" aria-live="polite" hidden>
+    <div class="result-head">
+      <div class="result-code">Tracking code<strong id="resCode"></strong></div>
+      <span class="badge" id="resBadge"></span>
+    </div>
+    <p class="result-items" id="resItems"></p>
+    <ol class="timeline" id="timeline"></ol>
+  </section>
+
   <!-- Quick links -->
   <nav class="quick-links" aria-label="Help and services">
     <a href="orderstatus.html" class="current"><i class="fa-solid fa-box"></i><span>ORDER STATUS</span></a>
@@ -302,10 +343,69 @@
     msg.hidden = false;
   }
 
-  /* Replace this with a real lookup once orders are stored somewhere
-     (e.g. fetch("/api/orders?...") to your server). */
-  function lookupOrder(email, orderNumber) {
-    show("We couldn't find an order matching those details. Please check them or contact us at alabibas.apparel@gmail.com.", true);
+  var result = document.getElementById("result");
+
+  function esc(text) {
+    var div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function when(ts) {
+    return new Date(ts * 1000).toLocaleString("en-PH", {
+      timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
+    });
+  }
+
+  function renderResult(d) {
+    msg.hidden = true;
+    document.getElementById("resCode").textContent = d.id;
+
+    var badge = document.getElementById("resBadge");
+    var events = d.events || [];
+    var latest = events.length ? events[events.length - 1].label : "";
+    badge.className = "badge";
+    if (d.status === "cancelled") { badge.textContent = "Cancelled"; badge.className = "badge warn"; }
+    else if (d.status === "pending_payment") { badge.textContent = "Waiting for payment"; badge.className = "badge warn"; }
+    else badge.textContent = latest || "Order placed";
+
+    document.getElementById("resItems").innerHTML = (d.items || []).map(function (i) {
+      return esc(i.name) + (i.size ? " (" + esc(i.size) + ")" : "") + " &times; " + i.qty;
+    }).join("<br>");
+
+    var list = document.getElementById("timeline");
+    list.innerHTML = "";
+    if (!events.length) {
+      list.innerHTML = '<li class="latest"><span class="t-label">' +
+        (d.status === "cancelled" ? "This order was cancelled." : "We are waiting for your payment to be confirmed.") + "</span></li>";
+    }
+    events.slice().reverse().forEach(function (e, i) {      // newest first, like a courier tracking page
+      var li = document.createElement("li");
+      if (i === 0) li.className = "latest";
+      li.innerHTML = '<span class="t-label">' + esc(e.label) + "</span>" +
+        (e.note ? '<span class="t-note">' + esc(e.note) + "</span>" : "") +
+        '<span class="t-time">' + when(e.ts) + "</span>";
+      list.appendChild(li);
+    });
+    result.hidden = false;
+  }
+
+  // Asks the server. Needs the order number plus either the email or the secret link token (t).
+  function lookupOrder(email, orderNumber, token) {
+    var url = "/admin/pay_api.php?action=track&order=" + encodeURIComponent(orderNumber) +
+              (token ? "&t=" + encodeURIComponent(token) : "&email=" + encodeURIComponent(email));
+    result.hidden = true;
+    show("Searching...", false);
+
+    fetch(url)
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+          return data;
+        });
+      })
+      .then(renderResult)
+      .catch(function (err) { show(err.message, true); });
   }
 
   form.addEventListener("submit", function (e) {
@@ -323,6 +423,15 @@
     }
     lookupOrder(email, order);
   });
+
+  // Opened from the email link (?order=ALB-XXXX&t=secret): look it up right away.
+  (function () {
+    var p = new URLSearchParams(location.search);
+    var o = p.get("order"), t = p.get("t");
+    if (!o) return;
+    orderEl.value = o;
+    if (t) lookupOrder("", o, t);
+  })();
 </script>
 
 <script>

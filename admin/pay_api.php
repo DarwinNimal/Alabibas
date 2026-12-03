@@ -14,6 +14,7 @@
 // otherwise Xendit will refuse to create the invoice for it.
 
 require __DIR__ . '/db.php';
+require __DIR__ . '/mailer.php';   // emails + tracking history (also defines baseUrl())
 
 class UserError extends Exception {}
 
@@ -41,6 +42,8 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS order_items(
     id INT AUTO_INCREMENT PRIMARY KEY, order_id VARCHAR(32) NOT NULL, product_id INT NOT NULL, name VARCHAR(150) NOT NULL,
     size VARCHAR(30), qty INT NOT NULL, price DECIMAL(10,2) NOT NULL, INDEX(order_id))");
 ensureCol($pdo, PRODUCTS_TABLE, 'price', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+ensureCol($pdo, 'orders', 'track_token', 'VARCHAR(32) NULL');   // secret part of the tracking link
+ensureTrackingSchema($pdo);
 
 // The old table only allowed 'gcash' and 'cod' in the method column. Widen it once so 'maya' and 'card' can be saved.
 try {
@@ -51,13 +54,6 @@ try {
 } catch (Throwable $e) { error_log('orders.method upgrade: ' . $e->getMessage()); }
 
 // ---------- helpers ----------
-function baseUrl() {
-    $b = getenv('BASE_URL');
-    if ($b) return rtrim($b, '/');
-    $proto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http');
-    return $proto . '://' . $_SERVER['HTTP_HOST'];
-}
-
 // Talks to the Xendit API. The secret key is the username, the password is empty.
 function xendit($method, $endpoint, $payload = null) {
     global $XENDIT_KEY;
@@ -115,6 +111,7 @@ function buildOrder($pdo, $in, $method, $cust) {
 
     return [
         'id'       => 'ALB-' . strtoupper(bin2hex(random_bytes(4))),
+        'track_token' => bin2hex(random_bytes(8)),
         'customer' => $cust,
         'method'   => $method,
         'status'   => $method === 'cod' ? 'to_pay_on_delivery' : 'pending_payment',
@@ -128,8 +125,8 @@ function buildOrder($pdo, $in, $method, $cust) {
 
 function saveOrder($pdo, $o) {
     $pdo->beginTransaction();
-    $pdo->prepare('INSERT INTO orders(id,customer_id,customer_name,customer_email,method,status,note,subtotal,shipping,total) VALUES(?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$o['id'], $o['customer']['id'], $o['customer']['name'], $o['customer']['email'], $o['method'], $o['status'], $o['note'], $o['subtotal'], $o['shipping'], $o['total']]);
+    $pdo->prepare('INSERT INTO orders(id,customer_id,customer_name,customer_email,method,status,note,subtotal,shipping,total,track_token) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$o['id'], $o['customer']['id'], $o['customer']['name'], $o['customer']['email'], $o['method'], $o['status'], $o['note'], $o['subtotal'], $o['shipping'], $o['total'], $o['track_token']]);
     $ins = $pdo->prepare('INSERT INTO order_items(order_id,product_id,name,size,qty,price) VALUES(?,?,?,?,?,?)');
     foreach ($o['items'] as $i) $ins->execute([$o['id'], $i['product_id'], $i['name'], $i['size'], $i['qty'], $i['price']]);
     $pdo->commit();
@@ -149,7 +146,7 @@ function applyStock($pdo, $orderId) {
 function markPaid($pdo, $orderId) {
     $u = $pdo->prepare("UPDATE orders SET status='paid', paid_at=NOW() WHERE id=? AND status<>'paid'");
     $u->execute([$orderId]);
-    if ($u->rowCount() > 0) applyStock($pdo, $orderId);
+    if ($u->rowCount() > 0) { applyStock($pdo, $orderId); onOrderPlaced($pdo, $orderId); }   // payment confirmed: start tracking + email
 }
 
 // ---------- routes ----------
@@ -179,6 +176,43 @@ try {
         jsonOut(['ok' => true]);
     }
 
+    // Public tracking: needs the order number plus EITHER the email on the order OR the secret link token (?t=).
+    if ($action === 'track') {
+        $id    = strtoupper(trim((string)($_GET['order'] ?? '')));
+        $email = strtolower(trim((string)($_GET['email'] ?? '')));
+        $t     = (string)($_GET['t'] ?? '');
+
+        $q = $pdo->prepare('SELECT * FROM orders WHERE id=? LIMIT 1');
+        $q->execute([$id]);
+        $o = $q->fetch();
+        $ok = $o && (
+            ($t !== '' && $o['track_token'] && hash_equals((string)$o['track_token'], $t)) ||
+            ($email !== '' && strtolower((string)$o['customer_email']) === $email)
+        );
+        if (!$ok) jsonOut(['error' => "We couldn't find an order matching those details. Please check them or contact us at alabibas.apparel@gmail.com."], 404);
+
+        $labels = trackSteps();
+        $ev = $pdo->prepare('SELECT step, note, UNIX_TIMESTAMP(created_at) ts FROM order_tracking WHERE order_id=? ORDER BY id');
+        $ev->execute([$o['id']]);
+        $events = [];
+        foreach ($ev->fetchAll() as $e)
+            $events[] = ['step' => $e['step'], 'label' => $labels[$e['step']] ?? $e['step'], 'note' => $e['note'], 'ts' => (int)$e['ts']];
+
+        // orders made before tracking existed have no history yet
+        if (!$events && in_array($o['status'], ['paid', 'to_pay_on_delivery'], true)) {
+            $c = $pdo->prepare('SELECT UNIX_TIMESTAMP(created_at) FROM orders WHERE id=?');
+            $c->execute([$o['id']]);
+            $events[] = ['step' => 'placed', 'label' => $labels['placed'], 'note' => '', 'ts' => (int)$c->fetchColumn()];
+        }
+
+        $it = $pdo->prepare('SELECT name, size, qty FROM order_items WHERE order_id=?');
+        $it->execute([$o['id']]);
+        jsonOut([
+            'id' => $o['id'], 'status' => $o['status'], 'method' => $o['method'], 'total' => (float)$o['total'],
+            'items' => $it->fetchAll(), 'events' => $events,
+        ]);
+    }
+
     // everything below needs a logged-in customer
     $cust = currentCustomer();
     if (!$cust) jsonOut(['error' => 'Please log in first.'], 401);
@@ -188,6 +222,7 @@ try {
         $order = buildOrder($pdo, body(), 'cod', $cust);
         saveOrder($pdo, $order);
         applyStock($pdo, $order['id']);
+        onOrderPlaced($pdo, $order['id']);   // first tracking step + email with code and link
         jsonOut(['orderId' => $order['id']]);
     }
 
@@ -242,7 +277,7 @@ try {
                 }
             } catch (Throwable $e) { error_log('Verify error: ' . $e->getMessage()); }
         }
-        jsonOut(['id' => $o['id'], 'method' => $o['method'], 'status' => $o['status'], 'total' => (float)$o['total']]);
+        jsonOut(['id' => $o['id'], 'method' => $o['method'], 'status' => $o['status'], 'total' => (float)$o['total'], 'trackToken' => $o['track_token']]);
     }
 
     jsonOut(['error' => 'Unknown action'], 400);

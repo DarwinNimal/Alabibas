@@ -19,13 +19,27 @@
   <div class="box">
     <div class="icon">✓</div>
     <h1>Order placed!</h1>
-    <p>Thank you for shopping with Alabibas. Please prepare your payment in cash when the order arrives.</p>
+    <p>Thank you for shopping with Alabibas. Please prepare your payment in cash when the order arrives. We also sent your tracking code and link to your email.</p>
     <p id="orderLine"></p>
-    <a class="btn" href="products.html">Continue shopping</a>
+    <a class="btn" id="trackBtn" href="#" hidden>Track my order</a>
+    <br><a class="btn" href="products.html">Continue shopping</a>
   </div>
 <script>
   var id = new URLSearchParams(location.search).get("order");
-  if (id) document.getElementById("orderLine").textContent = "Order no. " + id;
+  if (id) document.getElementById("orderLine").textContent = "Tracking code: " + id;
+
+  // get the secret part of the tracking link from the server (this customer is logged in)
+  if (id) {
+    fetch("/admin/pay_api.php?action=order&id=" + encodeURIComponent(id))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (o) {
+        if (!o || !o.trackToken) return;
+        var b = document.getElementById("trackBtn");
+        b.href = "orderstatus.html?order=" + encodeURIComponent(o.id) + "&t=" + encodeURIComponent(o.trackToken);
+        b.hidden = false;
+      })
+      .catch(function () {});
+  }
 </script>
 </body>
 </html>

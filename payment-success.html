@@ -73,8 +73,9 @@
         if (o.status === "paid") {
           localStorage.removeItem(cartKey());            // payment confirmed -> clear this customer's cart
           sessionStorage.removeItem("alabibasPendingOrder");
-          document.getElementById("orderLine").textContent = "Order no. " + o.id;
-          show(true, "Payment received!", "Thank you for your GCash payment. We'll start preparing your order.");
+          document.getElementById("orderLine").textContent = "Tracking code: " + o.id;
+          show(true, "Payment received!", "Thank you for your payment. We'll start preparing your order. We also sent your tracking code and link to your email.",
+               "Track my order", "orderstatus.html?order=" + encodeURIComponent(o.id) + "&t=" + encodeURIComponent(o.trackToken || ""));
         } else if (o.status === "cancelled") {
           show(false, "Payment was not completed", "Your order was cancelled and you were not charged. Your items are still in your cart.",
                "Back to cart", "cart.html");
