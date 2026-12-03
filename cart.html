@@ -827,7 +827,27 @@
     if (e.key === "Escape" && !removeModal.hidden) closeRemoveModal();
   });
 
+  // ----- safety net: if the customer's GCash order was paid, empty the cart -----
+  function checkPendingPayment() {
+    var id = sessionStorage.getItem("alabibasPendingOrder");
+    if (!id || !isLoggedIn()) return;
+
+    fetch("/admin/pay_api.php?action=order&id=" + encodeURIComponent(id))
+      .then(function (res) { return res.json().catch(function () { return {}; }); })
+      .then(function (data) {
+        if (data.status === "paid") {
+          localStorage.removeItem(cartKey());
+          sessionStorage.removeItem("alabibasPendingOrder");
+          render();
+        } else if (data.status === "cancelled") {
+          sessionStorage.removeItem("alabibasPendingOrder");   // nothing was paid; keep the cart
+        }
+      })
+      .catch(function () {});
+  }
+
   render();
+  checkPendingPayment();
 </script>
 
 <script src="logout.js"></script>
