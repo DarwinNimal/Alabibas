@@ -566,8 +566,8 @@
 </div>
 
 <script>
-  var CART_KEY = "alabibasCart";   // must match products.html
-  var USER_KEY = "alabibasUser";   // saved by login.html
+  var USER_KEY = "alabibasUser";           // saved by login.html
+  var LEGACY_CART_KEY = "alabibasCart";    // old shared cart key (caused customers to see each other's carts)
 
   var cartBody = document.getElementById("cartBody");
   var cartTotal = document.getElementById("cartTotal");
@@ -575,17 +575,28 @@
   var payError = document.getElementById("payError");
   var checkoutBtn = document.getElementById("checkoutBtn");
 
-  function getCart() {
-    try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
-    catch (e) { return []; }
-  }
-
-  function saveCart(cart) { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
-
+  // ----- user + per-user cart -----
+  // IMPORTANT: products.html must use this exact same getUser() / cartKey() code.
   function getUser() {
     try { return JSON.parse(localStorage.getItem(USER_KEY)); }
     catch (e) { return null; }
   }
+
+  function cartKey() {
+    var u = getUser();
+    var id = u && (u.id || u.email || u.username);   // use whatever unique field login.html saves
+    return "alabibasCart_" + (id ? id : "guest");
+  }
+
+  // Delete the old shared cart once, so no one sees leftover items
+  try { localStorage.removeItem(LEGACY_CART_KEY); } catch (e) {}
+
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem(cartKey())) || []; }
+    catch (e) { return []; }
+  }
+
+  function saveCart(cart) { localStorage.setItem(cartKey(), JSON.stringify(cart)); }
 
   function peso(n) {
     return "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -774,7 +785,7 @@
       // Cash on delivery: server just saves the order
       postJSON("/admin/pay_api.php?action=cod", order)
         .then(function (data) {
-          localStorage.removeItem(CART_KEY);
+          localStorage.removeItem(cartKey());
           window.location.href = "order-success.html?order=" + encodeURIComponent(data.orderId);
         })
         .catch(function (err) { showError(err.message); setBusy(false); });
