@@ -1,5 +1,5 @@
 <?php
-// Checkout: Cash on delivery + GCash (through Xendit Invoices).
+// Checkout: Cash on delivery + online payments (GCash, Maya, card) through Xendit Invoices.
 // Uses the same session/database as the rest of your site (db.php, config.php).
 // Put this file in /admin/ next to db.php.
 //
@@ -8,8 +8,10 @@
 //   BASE_URL                 (https://your-app.up.railway.app  - no slash at the end)
 // Optional:
 //   XENDIT_CALLBACK_TOKEN    (Verification Token from Xendit dashboard, needed only for the webhook)
-//   XENDIT_PAYMENT_METHODS   (default GCASH. Use ALL to let Xendit show every method enabled on your account)
 //   SHIPPING_FEE             (pesos, default 0)
+//
+// Each payment method you offer must also be ENABLED in your Xendit dashboard,
+// otherwise Xendit will refuse to create the invoice for it.
 
 require __DIR__ . '/db.php';
 
@@ -17,15 +19,21 @@ class UserError extends Exception {}
 
 $XENDIT_KEY     = getenv('XENDIT_SECRET_KEY');
 $CALLBACK_TOKEN = getenv('XENDIT_CALLBACK_TOKEN');
-$PAY_METHODS    = getenv('XENDIT_PAYMENT_METHODS') ?: 'GCASH';
 $SHIPPING_FEE   = (float)(getenv('SHIPPING_FEE') ?: 0);
+
+// Checkout method sent by cart.html  ->  payment_methods value sent to Xendit
+$ONLINE_METHODS = [
+    'gcash' => ['GCASH'],
+    'maya'  => ['PAYMAYA'],
+    'card'  => ['CREDIT_CARD'],
+];
 
 // ---------- tables (created once, safe to re-run) ----------
 // NOTE: the column paymongo_session_id is kept as-is so no database change is needed.
 // It now stores the Xendit invoice id.
 $pdo->exec("CREATE TABLE IF NOT EXISTS orders(
     id VARCHAR(32) PRIMARY KEY, customer_id VARCHAR(64) NOT NULL, customer_name VARCHAR(100), customer_email VARCHAR(150),
-    method ENUM('gcash','cod') NOT NULL, status VARCHAR(30) NOT NULL, note VARCHAR(200),
+    method VARCHAR(20) NOT NULL, status VARCHAR(30) NOT NULL, note VARCHAR(200),
     subtotal DECIMAL(10,2) NOT NULL, shipping DECIMAL(10,2) NOT NULL DEFAULT 0, total DECIMAL(10,2) NOT NULL,
     paymongo_session_id VARCHAR(100), stock_applied TINYINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, paid_at TIMESTAMP NULL, INDEX(customer_id))");
@@ -33,6 +41,14 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS order_items(
     id INT AUTO_INCREMENT PRIMARY KEY, order_id VARCHAR(32) NOT NULL, product_id INT NOT NULL, name VARCHAR(150) NOT NULL,
     size VARCHAR(30), qty INT NOT NULL, price DECIMAL(10,2) NOT NULL, INDEX(order_id))");
 ensureCol($pdo, PRODUCTS_TABLE, 'price', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
+
+// The old table only allowed 'gcash' and 'cod' in the method column. Widen it once so 'maya' and 'card' can be saved.
+try {
+    $col = $pdo->query("SHOW COLUMNS FROM orders LIKE 'method'")->fetch();
+    if ($col && stripos((string)$col['Type'], 'enum') === 0) {
+        $pdo->exec("ALTER TABLE orders MODIFY method VARCHAR(20) NOT NULL");
+    }
+} catch (Throwable $e) { error_log('orders.method upgrade: ' . $e->getMessage()); }
 
 // ---------- helpers ----------
 function baseUrl() {
@@ -45,7 +61,7 @@ function baseUrl() {
 // Talks to the Xendit API. The secret key is the username, the password is empty.
 function xendit($method, $endpoint, $payload = null) {
     global $XENDIT_KEY;
-    if (!$XENDIT_KEY) throw new UserError('GCash is not set up yet. Please choose Cash on delivery.');
+    if (!$XENDIT_KEY) throw new UserError('Online payment is not set up yet. Please choose Cash on delivery.');
     $ch = curl_init('https://api.xendit.co' . $endpoint);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -101,7 +117,7 @@ function buildOrder($pdo, $in, $method, $cust) {
         'id'       => 'ALB-' . strtoupper(bin2hex(random_bytes(4))),
         'customer' => $cust,
         'method'   => $method,
-        'status'   => $method === 'gcash' ? 'pending_payment' : 'to_pay_on_delivery',
+        'status'   => $method === 'cod' ? 'to_pay_on_delivery' : 'pending_payment',
         'note'     => mb_substr(trim((string)($in['note'] ?? '')), 0, 200),
         'items'    => $items,
         'subtotal' => $subtotal,
@@ -139,6 +155,12 @@ function markPaid($pdo, $orderId) {
 // ---------- routes ----------
 $action = $_GET['action'] ?? '';
 
+// cart.html calls ?action=online&method=gcash|maya|card.
+// The old ?action=gcash still works and means the same as online + gcash.
+$onlineMethod = null;
+if ($action === 'online') $onlineMethod = strtolower((string)($_GET['method'] ?? ''));
+if ($action === 'gcash')  $onlineMethod = 'gcash';
+
 try {
 
     // Xendit calls this by itself when an invoice is paid (no login here, so it checks the callback token).
@@ -169,8 +191,11 @@ try {
         jsonOut(['orderId' => $order['id']]);
     }
 
-    if ($action === 'gcash') {
-        $order = buildOrder($pdo, body(), 'gcash', $cust);
+    // Online payment: GCash, Maya or card, through a Xendit invoice
+    if ($onlineMethod !== null) {
+        if (!isset($ONLINE_METHODS[$onlineMethod])) throw new UserError('That payment method is not available.');
+
+        $order = buildOrder($pdo, body(), $onlineMethod, $cust);
         saveOrder($pdo, $order);
 
         $attrs = [
@@ -181,9 +206,8 @@ try {
             'invoice_duration'     => 86400,                       // payment link valid for 24 hours
             'success_redirect_url' => baseUrl() . '/payment-success.html?order=' . $order['id'],
             'failure_redirect_url' => baseUrl() . '/payment-failed.html?order=' . $order['id'],
+            'payment_methods'      => $ONLINE_METHODS[$onlineMethod],
         ];
-        if (strtoupper($PAY_METHODS) !== 'ALL')
-            $attrs['payment_methods'] = array_values(array_filter(array_map('trim', explode(',', strtoupper($PAY_METHODS)))));
         if ($cust['email']) $attrs['payer_email'] = $cust['email'];
 
         try {
@@ -197,7 +221,7 @@ try {
         jsonOut(['orderId' => $order['id'], 'checkoutUrl' => $s['invoice_url']]);
     }
 
-    // payment-success.html asks this. For a waiting GCash order we ask Xendit directly,
+    // payment-success.html asks this. For a waiting online order we ask Xendit directly,
     // so it works even without the webhook.
     if ($action === 'order') {
         $q = $pdo->prepare('SELECT * FROM orders WHERE id=? AND customer_id=?');
