@@ -274,32 +274,41 @@
 </div>
 
 <script>
-  var CART_KEY = "alabibasCart";    // must be the same name used on cart.html
   var USER_KEY = "alabibasUser";
   var PRODUCTS_API = "/admin/products_api.php";
   var CATEGORY_ORDER = ["Tops", "Bottoms"];   // these show first; any other category follows alphabetically
 
+  // ----- user + per-user cart -----
+  // The cart key includes the logged-in user, so each customer gets their own cart.
+  // IMPORTANT: cart.html must use this exact same getUser() / cartKey() code.
+  function getUser() {
+    try { return JSON.parse(localStorage.getItem(USER_KEY)); }
+    catch (e) { return null; }
+  }
+
+  function cartKey() {
+    var u = getUser();
+    var id = u && (u.id || u.email || u.username);   // use whatever unique field login.html saves
+    return "alabibasCart_" + (id ? id : "guest");
+  }
+
   function getCart() {
-    try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
+    try { return JSON.parse(localStorage.getItem(cartKey())) || []; }
     catch (e) { return []; }
   }
-  function saveCart(cart) { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+  function saveCart(cart) { localStorage.setItem(cartKey(), JSON.stringify(cart)); }
 
   function updateCartCount() {
     var n = getCart().reduce(function (sum, item) { return sum + item.qty; }, 0);
     document.getElementById("cartCount").textContent = n ? "(" + n + ")" : "";
   }
 
-  function isLoggedIn() {
-    try { return !!localStorage.getItem(USER_KEY); }
-    catch (e) { return false; }
-  }
+  function isLoggedIn() { return !!getUser(); }
 
   // ----- header: show who is logged in (with a Logout link) -----
   function updateAuthBox() {
     var box = document.getElementById("authBox");
-    var user = null;
-    try { user = JSON.parse(localStorage.getItem(USER_KEY)); } catch (e) {}
+    var user = getUser();
     if (!user) return;
 
     box.textContent = "Hi, " + (user.name || "there") + " | ";
