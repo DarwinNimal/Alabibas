@@ -240,9 +240,6 @@
   .logo.cod { color: #2c3320; background: #f4efe2; border-color: #d8cfba; }
   .logo-img { height: 34px; width: auto; max-width: 150px; object-fit: contain; display: block; }
   .logo.maya { background: #00a651; border-color: #00a651; color: #fff; }
-  .logo.grabpay { background: #00b14f; border-color: #00b14f; color: #fff; }
-  .logo.shopeepay { background: #ee4d2d; border-color: #ee4d2d; color: #fff; }
-  .logo.qrph { background: #1b3a8a; border-color: #1b3a8a; color: #fff; }
   .logo.card { background: #fff; color: #2c3320; border-color: #2c3320; }
 
   .pay-hint { margin: 4px 0 0 40px; font-size: 0.78rem; color: #555; line-height: 1.5; }
@@ -487,21 +484,6 @@
           </label>
 
           <label class="pay-option">
-            <input type="radio" name="pay" value="grabpay">
-            <span class="pay-logos"><span class="logo grabpay">GrabPay</span></span>
-          </label>
-
-          <label class="pay-option">
-            <input type="radio" name="pay" value="shopeepay">
-            <span class="pay-logos"><span class="logo shopeepay">ShopeePay</span></span>
-          </label>
-
-          <label class="pay-option">
-            <input type="radio" name="pay" value="qrph">
-            <span class="pay-logos"><span class="logo qrph">QR Ph</span></span>
-          </label>
-
-          <label class="pay-option">
             <input type="radio" name="pay" value="card">
             <span class="pay-logos"><span class="logo card">Credit / Debit card</span></span>
           </label>
@@ -712,9 +694,6 @@
   var PAY_HINTS = {
     "gcash": "You'll be sent to a secure page to approve your payment with GCash." + ONLINE_HINT,
     "maya": "You'll be sent to a secure page to approve your payment with Maya." + ONLINE_HINT,
-    "grabpay": "You'll be sent to a secure page to approve your payment with GrabPay." + ONLINE_HINT,
-    "shopeepay": "You'll be sent to a secure page to approve your payment with ShopeePay." + ONLINE_HINT,
-    "qrph": "You'll see a QR code to scan with any bank or e-wallet app that supports QR Ph." + ONLINE_HINT,
     "card": "You'll be sent to a secure page to enter your credit or debit card details." + ONLINE_HINT,
     "cod": "Pay in cash when your order arrives. Please prepare the exact amount if possible."
   };
@@ -722,9 +701,6 @@
   var PAY_BUTTONS = {
     "gcash": "Pay with GCash",
     "maya": "Pay with Maya",
-    "grabpay": "Pay with GrabPay",
-    "shopeepay": "Pay with ShopeePay",
-    "qrph": "Pay with QR Ph",
     "card": "Pay with card",
     "cod": "Place order (Cash on delivery)"
   };
