@@ -19,7 +19,7 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 #cl{overflow:auto;border-right:1px solid var(--line)}#cl div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}#cl div.on{background:var(--bg)}
 #cl small{display:block;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{background:#b00020;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;float:right}
 #pane{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}#ms{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}#ms .m{flex:none}#ms img,#ms video{max-width:260px;max-height:260px;height:auto}
-.m{max-width:70%;padding:7px 10px;background:#eee;border-radius:12px;align-self:flex-start;word-wrap:break-word}.m.me{background:var(--ink);color:#fff;align-self:flex-end}
+.m{max-width:70%;padding:7px 10px;background:#eee;border-radius:12px;align-self:flex-start;word-wrap:break-word;white-space:pre-wrap}.m.me{background:var(--ink);color:#fff;align-self:flex-end}
 #rf{flex:none;border-top:1px solid var(--line)}
 @media(max-width:700px){#chat{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
 </style></head><body>

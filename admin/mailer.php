@@ -149,20 +149,37 @@ function onOrderPlaced($pdo, $orderId) {
     } catch (Throwable $e) { error_log('onOrderPlaced: ' . $e->getMessage()); }
 }
 
-// For the admin page: saves a new tracking step and emails the customer about it.
+// Adds an in-app chat notification for the customer whenever the admin records a courier update.
+// This is the primary notification channel; it does not depend on email configuration.
+function postTrackingUpdateToChat($pdo, $o, $step, $note = '', $meta = []) {
+    if (!$o || empty($o['customer_id'])) return false;
+    $parts = ["ALABIBAS ORDER UPDATE", 'Order: ' . $o['id'], 'Status: ' . (trackSteps()[$step] ?? $step)];
+    if (!empty($meta['courier'])) $parts[] = 'Courier: ' . trim((string)$meta['courier']);
+    if (!empty($meta['courier_reference'])) $parts[] = 'Courier reference: ' . trim((string)$meta['courier_reference']);
+    if (!empty($meta['location'])) $parts[] = 'Location: ' . trim((string)$meta['location']);
+    if (trim((string)$note) !== '') $parts[] = 'Update: ' . trim((string)$note);
+    $parts[] = 'Open your order tracking page or tap Track on your order card to view the full timeline.';
+    $message = mb_substr(implode("\n", $parts), 0, 2000);
+    try {
+        $pdo->prepare("INSERT INTO chat_messages(customer_id, customer_name, sender, text) VALUES(?,?, 'admin', ?)")
+            ->execute([(string)$o['customer_id'], (string)($o['customer_name'] ?? 'Alabibas'), $message]);
+        return true;
+    } catch (Throwable $e) {
+        // Do not undo a saved tracking event if chat notification fails.
+        error_log('postTrackingUpdateToChat: ' . $e->getMessage());
+        return false;
+    }
+}
+
+// Saves a new tracking event, then notifies the customer inside their Alabibas chat.
+// Email is deliberately not required for courier updates.
 function onStatusChanged($pdo, $orderId, $step, $note = '', $meta = []) {
     $steps = trackSteps();
     if (!isset($steps[$step])) return false;
     addTrackingEvent($pdo, $orderId, $step, $note, $meta);
     try {
         $o = loadOrder($pdo, $orderId);
-        if ($o && $o['customer_email']) {
-            $url  = trackUrl($o['id'], $o['track_token']);
-            $body = '<p>Your order <strong>' . h($o['id']) . '</strong> is now: <strong>' . h($steps[$step]) . '</strong></p>'
-                  . ($note ? '<p>' . h($note) . '</p>' : '')
-                  . '<p><a href="' . h($url) . '" style="background:#2c3320;color:#fff;padding:10px 22px;border-radius:999px;text-decoration:none;display:inline-block">Track my order</a></p>';
-            sendMail($o['customer_email'], 'Order ' . $o['id'] . ': ' . $steps[$step], emailShell('Order update', $body));
-        }
+        if ($o) postTrackingUpdateToChat($pdo, $o, $step, $note, $meta);
     } catch (Throwable $e) { error_log('onStatusChanged: ' . $e->getMessage()); }
     return true;
 }
