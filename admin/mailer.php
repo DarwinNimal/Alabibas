@@ -1,12 +1,15 @@
 <?php
-// Emails (through Brevo's free plan) + order tracking history.
+// Emails (sent from your Gmail through a small Google Apps Script) + order tracking history.
 // Put this file in /admin/ next to db.php and pay_api.php.
 //
+// Why not Gmail SMTP? Railway blocks SMTP ports on the Hobby/Free plans, so the site calls a
+// Google Apps Script web address over normal HTTPS instead. The script sends the email from your Gmail.
+//
 // Environment variables (Railway -> Variables):
-//   BREVO_API_KEY    (Brevo -> SMTP & API -> API Keys)
-//   MAIL_FROM        (the sender email you verified in Brevo, e.g. alabibas.apparel@gmail.com)
-//   MAIL_FROM_NAME   (optional, default "Alabibas")
-//   BASE_URL         (https://your-app.up.railway.app - no slash at the end)
+//   GAS_MAIL_URL      (the Web app URL you get when you deploy the Apps Script)
+//   GAS_MAIL_SECRET   (the same secret word you wrote inside the Apps Script)
+//   MAIL_FROM_NAME    (optional, the sender name customers see, default "Alabibas")
+//   BASE_URL          (https://your-app.up.railway.app - no slash at the end)
 
 function baseUrl() {
     $b = getenv('BASE_URL');
@@ -42,28 +45,32 @@ function trackUrl($orderId, $token) {
 }
 
 function sendMail($to, $subject, $html) {
-    $key  = getenv('BREVO_API_KEY');
-    $from = getenv('MAIL_FROM');
-    if (!$key || !$from || !$to) { error_log('Email skipped: BREVO_API_KEY, MAIL_FROM or the customer email is missing'); return false; }
+    $url    = getenv('GAS_MAIL_URL');
+    $secret = getenv('GAS_MAIL_SECRET');
+    if (!$url || !$secret || !$to) { error_log('Email skipped: GAS_MAIL_URL, GAS_MAIL_SECRET or the customer email is missing'); return false; }
 
-    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 8,
+        CURLOPT_FOLLOWLOCATION => true,      // Google answers with a redirect
+        CURLOPT_TIMEOUT        => 20,
         CURLOPT_POST           => true,
-        CURLOPT_HTTPHEADER     => ['api-key: ' . $key, 'Content-Type: application/json', 'Accept: application/json'],
+        CURLOPT_HTTPHEADER     => ['Content-Type: text/plain'],
         CURLOPT_POSTFIELDS     => json_encode([
-            'sender'      => ['name' => getenv('MAIL_FROM_NAME') ?: 'Alabibas', 'email' => $from],
-            'to'          => [['email' => $to]],
-            'subject'     => $subject,
-            'htmlContent' => $html,
+            'secret'  => $secret,
+            'to'      => $to,
+            'subject' => $subject,
+            'html'    => $html,
+            'name'    => getenv('MAIL_FROM_NAME') ?: 'Alabibas',
         ]),
     ]);
     $res  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    if ($res === false) error_log('Brevo cURL error: ' . curl_error($ch));
+    if ($res === false) error_log('Mail script cURL error: ' . curl_error($ch));
     curl_close($ch);
-    if ($code < 200 || $code >= 300) { error_log('Brevo error (' . $code . '): ' . $res); return false; }
+
+    $json = json_decode((string)$res, true);
+    if ($code < 200 || $code >= 300 || empty($json['ok'])) { error_log('Mail script error (' . $code . '): ' . substr((string)$res, 0, 300)); return false; }
     return true;
 }
 
