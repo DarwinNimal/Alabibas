@@ -7,17 +7,22 @@
   function start() {
   var API = "/admin/chat_api.php", ME = "/admin/auth_api.php", MEDIA = "/admin/chat_media.php", USER_KEY = "alabibasUser", OPEN_KEY = "alabibasChatOpen";
 
-  var css = "#ab-chat-btn{position:fixed;right:20px;bottom:20px;z-index:50;width:58px;height:58px;border:0;border-radius:50%;background:#a36233;color:#fff;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}#ab-chat-btn:hover{background:#8a5630}#ab-chat-btn svg{width:28px;height:28px}" +
+  var css = "#ab-chat-btn{margin:0;padding:0;position:fixed;right:20px;bottom:20px;z-index:50;width:58px;height:58px;border:0;border-radius:50%;background:#a36233;color:#fff;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}#ab-chat-btn:hover{background:#8a5630}#ab-chat-btn svg{width:28px;height:28px}" +
   "#ab-chat-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#b3261e;color:#fff;font-size:.68rem;font-weight:600;line-height:20px;text-align:center}[hidden]{display:none!important}" +
   "#ab-chat-panel{position:fixed;right:20px;bottom:90px;z-index:50;width:340px;max-width:calc(100vw - 24px);height:460px;max-height:calc(100vh - 110px);display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.35);font-family:'Poppins',Arial,sans-serif;color:#000}#ab-chat-panel *{box-sizing:border-box}" +
   ".ab-head{background:#b0b998;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}.ab-head strong{display:block;font-size:.95rem;font-weight:600}.ab-head small{font-size:.7rem}.ab-title{display:flex;width:max-content;max-width:100%;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:.95rem;font-weight:600}.ab-title:hover{text-decoration:underline}.ab-title svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}" +
   ".ab-actions{display:flex;align-items:center;gap:4px}.ab-expand{color:#fff;display:inline-flex;padding:6px;border-radius:6px}.ab-expand:hover{background:rgba(255,255,255,.2)}.ab-expand svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
-  ".ab-close{background:none;border:0;color:#fff;font-size:1.5rem;cursor:pointer;line-height:1}" +
+  ".ab-close{margin:0;padding:0;background:none;border:0;color:#fff;font-size:1.5rem;cursor:pointer;line-height:1}" +
   ".ab-msgs{flex:1;min-height:0;overflow-y:auto;padding:14px;background:#fbf8f1;display:flex;flex-direction:column;gap:8px}.ab-row{display:flex;flex:none;max-width:80%}.abui-wrap{flex:none}.ab-row.me{align-self:flex-end}.ab-row.them{align-self:flex-start}" +
   ".ab-bubble{padding:8px 13px;border-radius:14px;font-size:.82rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.ab-row.me .ab-bubble{background:#a36233;color:#fff;border-bottom-right-radius:4px}.ab-row.them .ab-bubble{background:#f8f0de;border-bottom-left-radius:4px}" +
-  ".ab-login{flex:1;text-align:center;padding:20px;font-size:.85rem;line-height:1.6;background:#fbf8f1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}.ab-login a{background:#a36233;color:#fff;border-radius:999px;padding:9px 26px;font-weight:600;text-decoration:none}" +
+  ".ab-login{flex:1;text-align:center;padding:20px;font-size:.85rem;line-height:1.6;background:#fbf8f1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}.ab-login a{margin:0;background:#a36233;color:#fff;border-radius:999px;padding:9px 26px;font-weight:600;text-decoration:none}" +
   "@media (max-width:480px){#ab-chat-panel{right:12px;bottom:84px}#ab-chat-btn{right:12px;bottom:14px}}";
-  var style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
+  // shadow DOM: the page's own CSS (button, input, a, svg ...) can not change the popup
+  var host = document.createElement("div"); host.id = "ab-chat-host";
+  var root = host.attachShadow({ mode: "open" });
+  var style = document.createElement("style");
+  style.textContent = ":host{all:initial;font-family:'Poppins',Arial,sans-serif;color:#000}*{box-sizing:border-box}button{font:inherit}" + css;
+  root.appendChild(style);
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
   function api(url, body) {
@@ -42,7 +47,7 @@
 
   var body = el("div"); body.style.cssText = "display:flex;flex-direction:column;flex:1;min-height:0";
   panel.appendChild(head); panel.appendChild(body);
-  document.body.appendChild(panel); document.body.appendChild(btn);
+  root.appendChild(panel); root.appendChild(btn); document.body.appendChild(host);
 
   var msgsEl = null, comp = null, mode = "", open = false, last = 0, unread = 0, seenKey = "alabibasChatSeen", seen = 0, hello = null;
 
@@ -61,7 +66,7 @@
     msgsEl = el("div", "ab-msgs"); msgsEl.setAttribute("aria-live", "polite");
     hello = el("div", "ab-row them"); hello.appendChild(el("div", "ab-bubble", "Hi, " + (user.name || "there") + "! How can we help you today?")); msgsEl.appendChild(hello);
     comp = AbChatUI.createComposer({
-      compact: true, mediaApi: MEDIA, maxLen: 500,
+      compact: true, mediaApi: MEDIA, maxLen: 500, root: root,
       onSend: function (t) {
         return api(API + "?action=send", { text: t }).then(function (r) {
           if (!r.ok) alert(r.j.error || "Message could not be sent.");
@@ -84,7 +89,16 @@
   function checkMe() {
     return api(ME + "?action=me").then(function (r) {
       if (r.ok) { try { localStorage.setItem(USER_KEY, JSON.stringify({ name: r.j.name, email: r.j.email })); } catch (e) {} if (mode !== "chat") buildChat(r.j); poll(); }
-      else { try { localStorage.removeItem(USER_KEY); } catch (e) {} if (mode !== "login") buildLogin(); }
+      else {
+        try {
+          var u = JSON.parse(localStorage.getItem(USER_KEY) || "null");   // session ended without clicking Logout
+          var cart = localStorage.getItem("alabibasCart");
+          if (u && u.email && cart && cart !== "[]") localStorage.setItem("alabibasCart:" + String(u.email).toLowerCase(), cart);
+          if (u) localStorage.removeItem("alabibasCart");
+          localStorage.removeItem(USER_KEY);
+        } catch (e) {}
+        if (mode !== "login") buildLogin();
+      }
     });
   }
   function poll() {
