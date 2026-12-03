@@ -75,6 +75,13 @@
 
     function finish() {
       try {
+        // keep this account's cart under its email, then empty the cart everyone sees
+        var u = JSON.parse(localStorage.getItem("alabibasUser") || "null");
+        var cart = localStorage.getItem("alabibasCart");
+        if (u && u.email && cart && cart !== "[]") localStorage.setItem("alabibasCart:" + String(u.email).toLowerCase(), cart);
+        localStorage.removeItem("alabibasCart");
+      } catch (e) {}
+      try {
         localStorage.removeItem("alabibasUser");
         localStorage.removeItem("alabibasAdmin");
       } catch (e) {}
