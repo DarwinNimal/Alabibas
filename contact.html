@@ -127,7 +127,8 @@
   }
 
   .form-card {
-    flex: ;
+    flex: 1;
+    width: 100%;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -153,7 +154,8 @@
   }
 
   .form-card input {
-    width: 500px;
+    width: 100%;
+    max-width: 500px;
     height: 40px;
     margin-bottom: 14px;
     padding: 0 12px;
@@ -257,10 +259,22 @@
   }
 
   /* ---------- Small screens ---------- */
+  @media (max-width: 1100px) {
+    .contact-form-wrap { padding: 60px 30px 60px 60px; }
+    .contact-hero h2 { font-size: 3.5rem; }
+    .contact-hero p { font-size: 1.4rem; }
+  }
+
   @media (max-width: 700px) {
     nav { gap: 8px 24px; }
     .contact { grid-template-columns: 1fr; min-height: 0; }
-    .contact-hero { min-height: 340px; }
+    .contact-hero { min-height: 340px; padding: 28px 20px; }
+    .contact-hero h2 { font-size: 2.6rem; }
+    .contact-hero p { font-size: 1.05rem; }
+    .socials svg { width: 32px; height: 32px; }
+    .contact-form-wrap { padding: 24px 16px 36px; }
+    .form-card { padding: 26px 20px 24px; }
+    .form-card input { max-width: none; }
     .footer-main { justify-content: center; padding-left: 20px; }
   }
 </style>
