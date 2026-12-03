@@ -80,6 +80,7 @@
         var cart = localStorage.getItem("alabibasCart");
         if (u && u.email && cart && cart !== "[]") localStorage.setItem("alabibasCart:" + String(u.email).toLowerCase(), cart);   // no email known: cart is just emptied
         localStorage.removeItem("alabibasCart");
+        localStorage.removeItem("alabibasCartOwner");
       } catch (e) {}
       try {
         localStorage.removeItem("alabibasUser");
