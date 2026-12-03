@@ -31,6 +31,7 @@
   }
   function done(user) {
     restoreCart(user.email);
+    try { localStorage.setItem("alabibasCartOwner", String(user.email).toLowerCase()); } catch (e) {}
     try { localStorage.setItem(USER_KEY, JSON.stringify({ name: user.name, email: user.email })); } catch (e) {}
     location.href = nextPage();
   }
