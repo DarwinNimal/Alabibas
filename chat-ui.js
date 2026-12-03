@@ -25,6 +25,8 @@
   var css = [
     ".abui-wrap{position:relative;background:#fff;font-family:'Poppins',Arial,sans-serif;color:#000}",
     ".abui-wrap *{box-sizing:border-box}",
+    ".abui-wrap button,.abui-wrap input{margin:0}",
+    ".abui-wrap .abui-search{margin-bottom:8px}",
     ".abui-bar{display:flex;align-items:center;gap:4px;padding:8px 10px;border-top:1px solid #eee6d3}",
     ".abui-ic{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:none;color:#a36233;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font:inherit}",
     ".abui-ic:hover{background:#f4efe2}",
