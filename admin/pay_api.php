@@ -1,22 +1,28 @@
 <?php
-// Checkout: Cash on delivery + GCash (through PayMongo).
+// Checkout: Cash on delivery + GCash (through Xendit Invoices).
 // Uses the same session/database as the rest of your site (db.php, config.php).
+// Put this file in /admin/ next to db.php.
 //
-// Railway variables needed:
-//   PAYMONGO_SECRET_KEY      (sk_test_... while testing)
+// Environment variables (Railway -> Variables):
+//   XENDIT_SECRET_KEY        (xnd_development_... while testing)
 //   BASE_URL                 (https://your-app.up.railway.app  - no slash at the end)
 // Optional:
-//   PAYMONGO_WEBHOOK_SECRET  (whsk_...)   SHIPPING_FEE (pesos, default 0)
+//   XENDIT_CALLBACK_TOKEN    (Verification Token from Xendit dashboard, needed only for the webhook)
+//   XENDIT_PAYMENT_METHODS   (default GCASH. Use ALL to let Xendit show every method enabled on your account)
+//   SHIPPING_FEE             (pesos, default 0)
 
 require __DIR__ . '/db.php';
 
 class UserError extends Exception {}
 
-$PAYMONGO_KEY   = getenv('PAYMONGO_SECRET_KEY');
-$WEBHOOK_SECRET = getenv('PAYMONGO_WEBHOOK_SECRET');
+$XENDIT_KEY     = getenv('XENDIT_SECRET_KEY');
+$CALLBACK_TOKEN = getenv('XENDIT_CALLBACK_TOKEN');
+$PAY_METHODS    = getenv('XENDIT_PAYMENT_METHODS') ?: 'GCASH';
 $SHIPPING_FEE   = (float)(getenv('SHIPPING_FEE') ?: 0);
 
 // ---------- tables (created once, safe to re-run) ----------
+// NOTE: the column paymongo_session_id is kept as-is so no database change is needed.
+// It now stores the Xendit invoice id.
 $pdo->exec("CREATE TABLE IF NOT EXISTS orders(
     id VARCHAR(32) PRIMARY KEY, customer_id VARCHAR(64) NOT NULL, customer_name VARCHAR(100), customer_email VARCHAR(150),
     method ENUM('gcash','cod') NOT NULL, status VARCHAR(30) NOT NULL, note VARCHAR(200),
@@ -36,25 +42,27 @@ function baseUrl() {
     return $proto . '://' . $_SERVER['HTTP_HOST'];
 }
 
-function paymongo($method, $endpoint, $payload = null) {
-    global $PAYMONGO_KEY;
-    if (!$PAYMONGO_KEY) throw new UserError('GCash is not set up yet. Please choose Cash on delivery.');
-    $ch = curl_init('https://api.paymongo.com/v1' . $endpoint);
+// Talks to the Xendit API. The secret key is the username, the password is empty.
+function xendit($method, $endpoint, $payload = null) {
+    global $XENDIT_KEY;
+    if (!$XENDIT_KEY) throw new UserError('GCash is not set up yet. Please choose Cash on delivery.');
+    $ch = curl_init('https://api.xendit.co' . $endpoint);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 20,
         CURLOPT_CUSTOMREQUEST  => $method,
-        CURLOPT_USERPWD        => $PAYMONGO_KEY . ':',
+        CURLOPT_USERPWD        => $XENDIT_KEY . ':',
         CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
     ]);
     if ($payload !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
     $res  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($res === false) error_log('Xendit cURL error: ' . curl_error($ch));
     curl_close($ch);
     $json = json_decode((string)$res, true);
     if ($code < 200 || $code >= 300) {
-        error_log('PayMongo error: ' . $res);
-        throw new UserError($json['errors'][0]['detail'] ?? 'The payment service is not available right now. Please try again.');
+        error_log('Xendit error (' . $code . '): ' . $res);
+        throw new UserError($json['message'] ?? 'The payment service is not available right now. Please try again.');
     }
     return $json;
 }
@@ -133,25 +141,19 @@ $action = $_GET['action'] ?? '';
 
 try {
 
-    // PayMongo calls this by itself when a payment succeeds (no login here, so it checks the signature)
+    // Xendit calls this by itself when an invoice is paid (no login here, so it checks the callback token).
+    // In the Xendit dashboard set the "Invoices paid" callback URL to:
+    //   https://YOUR-SITE/admin/pay_api.php?action=webhook
     if ($action === 'webhook') {
-        $raw = file_get_contents('php://input');
-        if (!$WEBHOOK_SECRET) jsonOut(['error' => 'Webhook not configured'], 503);
+        if (!$CALLBACK_TOKEN) jsonOut(['error' => 'Webhook not configured'], 503);
 
-        $parts = [];
-        foreach (explode(',', $_SERVER['HTTP_PAYMONGO_SIGNATURE'] ?? '') as $kv) {
-            $kv = explode('=', $kv, 2);
-            if (count($kv) === 2) $parts[trim($kv[0])] = trim($kv[1]);
-        }
-        $expected = hash_hmac('sha256', ($parts['t'] ?? '') . '.' . $raw, $WEBHOOK_SECRET);
-        $given    = $parts['te'] ?? ($parts['li'] ?? '');   // te = test mode, li = live mode
-        if (!$given || !hash_equals($expected, $given)) jsonOut(['error' => 'Bad signature'], 400);
+        $given = $_SERVER['HTTP_X_CALLBACK_TOKEN'] ?? '';
+        if (!$given || !hash_equals($CALLBACK_TOKEN, $given)) jsonOut(['error' => 'Bad token'], 403);
 
-        $ev = json_decode($raw, true)['data']['attributes'] ?? [];
-        if (($ev['type'] ?? '') === 'checkout_session.payment.paid') {
-            $ref = $ev['data']['attributes']['reference_number'] ?? '';
-            if ($ref) markPaid($pdo, $ref);
-        }
+        $ev = json_decode(file_get_contents('php://input'), true) ?: [];
+        $status = strtoupper((string)($ev['status'] ?? ''));
+        $ref    = (string)($ev['external_id'] ?? '');
+        if ($ref && ($status === 'PAID' || $status === 'SETTLED')) markPaid($pdo, $ref);
         jsonOut(['ok' => true]);
     }
 
@@ -171,38 +173,31 @@ try {
         $order = buildOrder($pdo, body(), 'gcash', $cust);
         saveOrder($pdo, $order);
 
-        $lines = [];
-        foreach ($order['items'] as $i) {
-            $lines[] = ['currency' => 'PHP', 'amount' => (int)round($i['price'] * 100), 'quantity' => $i['qty'],
-                        'name' => $i['size'] !== '' ? $i['name'] . ' (' . $i['size'] . ')' : $i['name']];
-        }
-        if ($order['shipping'] > 0)
-            $lines[] = ['currency' => 'PHP', 'amount' => (int)round($order['shipping'] * 100), 'quantity' => 1, 'name' => 'Shipping'];
-
         $attrs = [
-            'line_items'           => $lines,
-            'payment_method_types' => ['gcash'],
-            'reference_number'     => $order['id'],
+            'external_id'          => $order['id'],
+            'amount'               => round($order['total'], 2),   // Xendit takes pesos, not centavos
+            'currency'             => 'PHP',
             'description'          => 'Alabibas order ' . $order['id'],
-            'send_email_receipt'   => false,
-            'show_line_items'      => true,
-            'success_url'          => baseUrl() . '/payment-success.html?order=' . $order['id'],
-            'cancel_url'           => baseUrl() . '/payment-failed.html?order=' . $order['id'],
+            'invoice_duration'     => 86400,                       // payment link valid for 24 hours
+            'success_redirect_url' => baseUrl() . '/payment-success.html?order=' . $order['id'],
+            'failure_redirect_url' => baseUrl() . '/payment-failed.html?order=' . $order['id'],
         ];
-        if ($cust['email']) $attrs['billing'] = ['name' => $cust['name'], 'email' => $cust['email']];
+        if (strtoupper($PAY_METHODS) !== 'ALL')
+            $attrs['payment_methods'] = array_values(array_filter(array_map('trim', explode(',', strtoupper($PAY_METHODS)))));
+        if ($cust['email']) $attrs['payer_email'] = $cust['email'];
 
         try {
-            $s = paymongo('POST', '/checkout_sessions', ['data' => ['attributes' => $attrs]]);
+            $s = xendit('POST', '/v2/invoices', $attrs);
         } catch (Throwable $e) {
             $pdo->prepare("UPDATE orders SET status='cancelled' WHERE id=?")->execute([$order['id']]);
             throw $e;
         }
 
-        $pdo->prepare('UPDATE orders SET paymongo_session_id=? WHERE id=?')->execute([$s['data']['id'], $order['id']]);
-        jsonOut(['orderId' => $order['id'], 'checkoutUrl' => $s['data']['attributes']['checkout_url']]);
+        $pdo->prepare('UPDATE orders SET paymongo_session_id=? WHERE id=?')->execute([$s['id'], $order['id']]);
+        jsonOut(['orderId' => $order['id'], 'checkoutUrl' => $s['invoice_url']]);
     }
 
-    // payment-success.html asks this. For a waiting GCash order we ask PayMongo directly,
+    // payment-success.html asks this. For a waiting GCash order we ask Xendit directly,
     // so it works even without the webhook.
     if ($action === 'order') {
         $q = $pdo->prepare('SELECT * FROM orders WHERE id=? AND customer_id=?');
@@ -212,9 +207,14 @@ try {
 
         if ($o['status'] === 'pending_payment' && $o['paymongo_session_id']) {
             try {
-                $s = paymongo('GET', '/checkout_sessions/' . urlencode($o['paymongo_session_id']));
-                foreach ($s['data']['attributes']['payments'] ?? [] as $p) {
-                    if (($p['attributes']['status'] ?? '') === 'paid') { markPaid($pdo, $o['id']); $o['status'] = 'paid'; break; }
+                $s = xendit('GET', '/v2/invoices/' . urlencode($o['paymongo_session_id']));
+                $st = strtoupper((string)($s['status'] ?? ''));
+                if ($st === 'PAID' || $st === 'SETTLED') {
+                    markPaid($pdo, $o['id']);
+                    $o['status'] = 'paid';
+                } elseif ($st === 'EXPIRED') {
+                    $pdo->prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status='pending_payment'")->execute([$o['id']]);
+                    $o['status'] = 'cancelled';
                 }
             } catch (Throwable $e) { error_log('Verify error: ' . $e->getMessage()); }
         }
