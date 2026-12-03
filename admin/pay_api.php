@@ -15,7 +15,7 @@ require __DIR__ . '/db.php';
 
 class UserError extends Exception {}
 
-$XENDIT_KEY     = 'xnd_development_ggUnNryx6bsNncg47CC9Ox1R3flAwHCTsWXxRiR8nt0uBbAK2Oi7Fs5nPxPCJR0g';
+$XENDIT_KEY     = getenv('XENDIT_SECRET_KEY');
 $CALLBACK_TOKEN = getenv('XENDIT_CALLBACK_TOKEN');
 $PAY_METHODS    = getenv('XENDIT_PAYMENT_METHODS') ?: 'GCASH';
 $SHIPPING_FEE   = (float)(getenv('SHIPPING_FEE') ?: 0);
