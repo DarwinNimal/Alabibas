@@ -88,12 +88,25 @@ function loadOrder($pdo, $orderId) {
     return $q->fetch();
 }
 
-// Posts the tracking code into the customer's chat as an automatic message (shown as a card with a Track button).
+// Short text of what was bought, e.g. "Oversized Tee (Medium) x1, Cargo Pants (Large) x2" (used in the chat card and bar).
+function orderItemsSummary($pdo, $orderId, $max = 200) {
+    try {
+        $q = $pdo->prepare('SELECT name,size,qty FROM order_items WHERE order_id=? ORDER BY id');
+        $q->execute([$orderId]);
+        $parts = [];
+        foreach ($q->fetchAll() as $i)
+            $parts[] = trim($i['name']) . ($i['size'] ? ' (' . $i['size'] . ')' : '') . ' x' . (int)$i['qty'];
+        return mb_substr(implode(', ', $parts), 0, $max);
+    } catch (Throwable $e) { return ''; }
+}
+
+// Posts the tracking code into the customer's chat as an automatic message (shown as a card with the items and a Track button).
 function postOrderToChat($pdo, $o) {
     try {
         if (!$o || !$o['customer_id'] || !$o['track_token']) return;
+        $items = orderItemsSummary($pdo, $o['id']);
         $pdo->prepare("INSERT INTO chat_messages(customer_id, sender, text) VALUES(?, 'admin', ?)")
-            ->execute([(string)$o['customer_id'], '[[order:' . $o['id'] . '|' . $o['track_token'] . ']]']);
+            ->execute([(string)$o['customer_id'], '[[order:' . $o['id'] . '|' . $o['track_token'] . ($items !== '' ? '|' . rawurlencode($items) : '') . ']]']);
     } catch (Throwable $e) { error_log('postOrderToChat: ' . $e->getMessage()); }
 }
 

@@ -24,7 +24,7 @@ if ($a === 'latest_order') {
             $step = $s->fetchColumn(); $labels = trackSteps();
             if ($step) $label = $labels[$step] ?? $step;
         } catch (Throwable $e) {}
-        jsonOut(['id' => $o['id'], 'token' => $o['track_token'], 'step' => $label]);
+        jsonOut(['id' => $o['id'], 'token' => $o['track_token'], 'step' => $label, 'items' => orderItemsSummary($pdo, $o['id'])]);
     } catch (Throwable $e) { jsonOut([]); }   // orders table doesn't exist yet
 }
 if ($a === 'send') {

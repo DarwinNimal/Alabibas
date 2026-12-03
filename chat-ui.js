@@ -57,6 +57,7 @@
     ".abui-oc{display:flex;flex-direction:column;gap:6px;align-items:flex-start;white-space:normal}",
     ".abui-oc-t{font-weight:600}",
     ".abui-oc-code{font-weight:700;font-size:1.05rem;letter-spacing:1px;background:#fff;color:#000;padding:4px 10px;border-radius:8px;user-select:all}",
+    ".abui-oc-items{font-size:.8rem}",
     ".abui-oc-note{font-size:.72rem;opacity:.85}",
     ".abui-oc-btn{display:inline-block;margin:0;background:#2c3320;color:#fff!important;border:1px solid #2c3320;border-radius:999px;padding:5px 14px;font:inherit;font-size:.75rem;font-weight:600;text-decoration:none;cursor:pointer;line-height:1.3}",
     ".abui-oc-btn.alt{background:#fff;color:#2c3320!important}",
@@ -65,6 +66,7 @@
     ".abui-ob *{box-sizing:border-box}",
     ".abui-ob-l{flex:1;min-width:0;display:flex;flex-direction:column}",
     ".abui-ob-l small{font-size:.65rem;color:#666}",
+    ".abui-ob-l .abui-ob-items{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#000;font-size:.72rem}",
     ".abui-ob-l b{letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
   ].join("");
   var styleEl = document.createElement("style"); styleEl.textContent = css; document.head.appendChild(styleEl);   // also used by the photo viewer
@@ -112,11 +114,12 @@
 
   // [[order:ALB-XXXXXXXX|token]] -> a small card with the tracking code and a Track button (returns false if the code looks wrong)
   function orderCard(bubble, val) {
-    var p = /^(ALB-[A-F0-9]{8})\|([a-f0-9]{16})$/.exec(val);
+    var p = /^(ALB-[A-F0-9]{8})\|([a-f0-9]{16})(?:\|([A-Za-z0-9%._~-]*))?$/.exec(val);
     if (!p) return false;
     var box = el("div", "abui-oc");
     box.appendChild(el("div", "abui-oc-t", "\uD83D\uDCE6 Your order is confirmed!"));
     box.appendChild(el("div", "abui-oc-code", p[1]));
+    if (p[3]) { var items = ""; try { items = decodeURIComponent(p[3]); } catch (e) {} if (items) box.appendChild(el("div", "abui-oc-items", "Items: " + items)); }
     box.appendChild(el("div", "abui-oc-note", "This is your tracking code. You can always find it again here in the chat."));
     var a = el("a", "abui-oc-btn", "Track my order"); a.href = trackLink(p[1], p[2]); a.target = "_blank"; a.rel = "noopener";
     box.appendChild(a); bubble.appendChild(box);
@@ -127,8 +130,8 @@
   function createOrderBar(o) {
     styleRoot(o.root);
     var box = el("div", "abui-ob"); box.hidden = true;
-    var left = el("div", "abui-ob-l"), code = el("b"), step = el("small");
-    left.appendChild(el("small", "", "Your latest order")); left.appendChild(code); left.appendChild(step);
+    var left = el("div", "abui-ob-l"), code = el("b"), items = el("small", "abui-ob-items"), step = el("small");
+    left.appendChild(el("small", "", "Your latest order")); left.appendChild(code); left.appendChild(items); left.appendChild(step);
     var copy = el("button", "abui-oc-btn alt", "Copy"); copy.type = "button";
     var track = el("a", "abui-oc-btn", "Track"); track.target = "_blank"; track.rel = "noopener";
     copy.addEventListener("click", function () {
@@ -142,7 +145,7 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
           if (!j || !j.id || !/^ALB-[A-F0-9]{8}$/.test(j.id) || !/^[a-f0-9]{16}$/.test(j.token || "")) { box.hidden = true; return; }
-          code.textContent = j.id; step.textContent = j.step || "";
+          code.textContent = j.id; step.textContent = j.step || ""; items.textContent = j.items || ""; items.title = j.items || ""; items.hidden = !j.items;
           track.href = trackLink(j.id, j.token); box.hidden = false;
         }).catch(function () {});
     }
