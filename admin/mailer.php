@@ -88,13 +88,24 @@ function loadOrder($pdo, $orderId) {
     return $q->fetch();
 }
 
+// Posts the tracking code into the customer's chat as an automatic message (shown as a card with a Track button).
+function postOrderToChat($pdo, $o) {
+    try {
+        if (!$o || !$o['customer_id'] || !$o['track_token']) return;
+        $pdo->prepare("INSERT INTO chat_messages(customer_id, sender, text) VALUES(?, 'admin', ?)")
+            ->execute([(string)$o['customer_id'], '[[order:' . $o['id'] . '|' . $o['track_token'] . ']]']);
+    } catch (Throwable $e) { error_log('postOrderToChat: ' . $e->getMessage()); }
+}
+
 // Runs once when an order really starts: COD right away, online payments when the payment is confirmed.
 // Saves the first tracking step and emails the customer their tracking code + link.
 function onOrderPlaced($pdo, $orderId) {
     try {
         addTrackingEvent($pdo, $orderId, 'placed', 'We received your order.');
         $o = loadOrder($pdo, $orderId);
-        if (!$o || !$o['customer_email']) return;
+        if (!$o) return;
+        postOrderToChat($pdo, $o);   // tracking code in the chat, even if the customer has no email
+        if (!$o['customer_email']) return;
 
         $q = $pdo->prepare('SELECT name,size,qty FROM order_items WHERE order_id=?');
         $q->execute([$orderId]);

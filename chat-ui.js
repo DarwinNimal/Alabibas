@@ -53,7 +53,19 @@
     ".abui-img{display:block;max-width:220px;max-height:260px;width:auto;height:auto;border-radius:14px;cursor:zoom-in}",
     ".abui-big{display:block;font-size:3.2rem;line-height:1.1}",
     ".abui-lb{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}",
-    ".abui-lb img{max-width:92vw;max-height:92vh;border-radius:8px}"
+    ".abui-lb img{max-width:92vw;max-height:92vh;border-radius:8px}",
+    ".abui-oc{display:flex;flex-direction:column;gap:6px;align-items:flex-start;white-space:normal}",
+    ".abui-oc-t{font-weight:600}",
+    ".abui-oc-code{font-weight:700;font-size:1.05rem;letter-spacing:1px;background:#fff;color:#000;padding:4px 10px;border-radius:8px;user-select:all}",
+    ".abui-oc-note{font-size:.72rem;opacity:.85}",
+    ".abui-oc-btn{display:inline-block;margin:0;background:#2c3320;color:#fff!important;border:1px solid #2c3320;border-radius:999px;padding:5px 14px;font:inherit;font-size:.75rem;font-weight:600;text-decoration:none;cursor:pointer;line-height:1.3}",
+    ".abui-oc-btn.alt{background:#fff;color:#2c3320!important}",
+    ".abui-ob{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f8f0de;border-bottom:1px solid #eee6d3;font-family:'Poppins',Arial,sans-serif;color:#000;font-size:.78rem}",
+    ".abui-ob[hidden]{display:none}",
+    ".abui-ob *{box-sizing:border-box}",
+    ".abui-ob-l{flex:1;min-width:0;display:flex;flex-direction:column}",
+    ".abui-ob-l small{font-size:.65rem;color:#666}",
+    ".abui-ob-l b{letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
   ].join("");
   var styleEl = document.createElement("style"); styleEl.textContent = css; document.head.appendChild(styleEl);   // also used by the photo viewer
   var styledRoots = [];
@@ -70,7 +82,7 @@
   }
 
   // ---------- showing messages ----------
-  var TOKEN = /^\[\[(img|gif|sticker|like)(?::([\s\S]*))?\]\]$/;
+  var TOKEN = /^\[\[(img|gif|sticker|like|order)(?::([\s\S]*))?\]\]$/;
 
   function okGif(u) {
     try { var x = new URL(u); return x.protocol === "https:" && /(^|\.)giphy\.com$/.test(x.hostname); }
@@ -96,6 +108,47 @@
     return im;
   }
 
+  function trackLink(code, token) { return "/orderstatus.html?order=" + encodeURIComponent(code) + "&t=" + encodeURIComponent(token); }
+
+  // [[order:ALB-XXXXXXXX|token]] -> a small card with the tracking code and a Track button (returns false if the code looks wrong)
+  function orderCard(bubble, val) {
+    var p = /^(ALB-[A-F0-9]{8})\|([a-f0-9]{16})$/.exec(val);
+    if (!p) return false;
+    var box = el("div", "abui-oc");
+    box.appendChild(el("div", "abui-oc-t", "\uD83D\uDCE6 Your order is confirmed!"));
+    box.appendChild(el("div", "abui-oc-code", p[1]));
+    box.appendChild(el("div", "abui-oc-note", "This is your tracking code. You can always find it again here in the chat."));
+    var a = el("a", "abui-oc-btn", "Track my order"); a.href = trackLink(p[1], p[2]); a.target = "_blank"; a.rel = "noopener";
+    box.appendChild(a); bubble.appendChild(box);
+    return true;
+  }
+
+  // pinned bar at the top of the chat: latest order code + Copy + Track. options: api (chat_api url), root (shadow root, popup only)
+  function createOrderBar(o) {
+    styleRoot(o.root);
+    var box = el("div", "abui-ob"); box.hidden = true;
+    var left = el("div", "abui-ob-l"), code = el("b"), step = el("small");
+    left.appendChild(el("small", "", "Your latest order")); left.appendChild(code); left.appendChild(step);
+    var copy = el("button", "abui-oc-btn alt", "Copy"); copy.type = "button";
+    var track = el("a", "abui-oc-btn", "Track"); track.target = "_blank"; track.rel = "noopener";
+    copy.addEventListener("click", function () {
+      var t = code.textContent;
+      function done() { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy"; }, 1500); }
+      try { navigator.clipboard.writeText(t).then(done, function () {}); } catch (e) {}
+    });
+    box.appendChild(left); box.appendChild(copy); box.appendChild(track);
+    function refresh() {
+      fetch(o.api + "?action=latest_order", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.id || !/^ALB-[A-F0-9]{8}$/.test(j.id) || !/^[a-f0-9]{16}$/.test(j.token || "")) { box.hidden = true; return; }
+          code.textContent = j.id; step.textContent = j.step || "";
+          track.href = trackLink(j.id, j.token); box.hidden = false;
+        }).catch(function () {});
+    }
+    return { el: box, refresh: refresh };
+  }
+
   // everything is added with textContent / element properties: nothing is read as HTML
   function fillBubble(bubble, text, mediaApi, onLoad) {
     bubble.textContent = ""; bubble.classList.remove("abui-plain");
@@ -109,6 +162,8 @@
     } else if (type === "img" && /^\d{1,10}$/.test(val)) {
       bubble.classList.add("abui-plain");
       bubble.appendChild(picture(mediaApi + "?action=img&id=" + val, onLoad, false));
+    } else if (type === "order" && orderCard(bubble, val)) {
+      /* card drawn */
     } else if (type === "gif" && okGif(val)) {
       bubble.classList.add("abui-plain");
       bubble.appendChild(picture(val, onLoad, true));
@@ -120,7 +175,7 @@
   function preview(text) {
     var m = TOKEN.exec(String(text == null ? "" : text).trim());
     if (!m) return text;
-    return { img: "\uD83D\uDCF7 Photo", gif: "GIF", sticker: "Sticker", like: "\uD83D\uDC4D" }[m[1]];
+    return { img: "\uD83D\uDCF7 Photo", gif: "GIF", sticker: "Sticker", like: "\uD83D\uDC4D", order: "\uD83D\uDCE6 Order tracking code" }[m[1]];
   }
 
   // ---------- the message bar ----------
@@ -301,5 +356,5 @@
     return { el: wrap, focus: function () { input.focus(); } };
   }
 
-  window.AbChatUI = { createComposer: createComposer, fillBubble: fillBubble, preview: preview };
+  window.AbChatUI = { createComposer: createComposer, fillBubble: fillBubble, preview: preview, createOrderBar: createOrderBar };
 })();

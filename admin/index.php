@@ -8,6 +8,8 @@ nav{display:flex;gap:6px;padding:12px 20px;background:#fff;border-bottom:1px sol
 nav b{margin-right:auto;font-size:16px}nav button,nav a{border:1px solid var(--line);background:#fff;padding:8px 14px;cursor:pointer;color:inherit;text-decoration:none;font:inherit}nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 main{padding:20px;max-width:1100px;margin:auto}.hide{display:none!important}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.card{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);padding:12px 14px}.card small{display:block;color:#666}.card b{font-size:22px}
+.clk{cursor:pointer}.clk:hover td,.clk.on td{background:#f0efe9}h3{margin:20px 0 8px}.soldrow td{background:#fdf0f0}.soldtag{background:#b00020;color:#fff;padding:2px 8px;font-size:12px;font-weight:600;letter-spacing:.5px}
 td.sub{background:#fafaf8;color:#555;font-size:13px}td.sub input{margin:0 10px 0 4px}
 input,select,button.a{padding:7px;font:inherit;border:1px solid #ccc}input[type=number]{width:90px}
 button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer}button.del{background:#fff;border:1px solid #b00020;color:#b00020;padding:6px 10px;cursor:pointer}
@@ -21,7 +23,7 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 #rf{flex:none;border-top:1px solid var(--line)}
 @media(max-width:700px){#chat{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
 </style></head><body>
-<nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
+<nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="sales">Sales</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
 <main>
 <section id="inv"><form class="add" id="af"><input name="name" placeholder="Product name" required>
 <input name="category" placeholder="Category (Tops)" style="width:130px"><input name="price" type="number" min="0" step="0.01" placeholder="Price" title="Price in pesos">
@@ -30,6 +32,14 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 <input name="quantity" type="number" min="0" value="0" title="Quantity"><button class="a">Add product</button></form>
 <p class="hint">Products with a price of 0 are hidden from the store. Use the same category name (like Tops) to group products together.</p>
 <div class="wrap"><table><thead><tr><th>Product</th><th>Price (&#8369;)</th><th>Stock type</th><th>In stock</th><th>Sold</th><th>Record sale</th><th></th></tr></thead><tbody id="pb"></tbody></table></div></section>
+<section id="salesv" class="hide">
+<div class="cards"><div class="card"><small>Orders today</small><b id="sO">0</b></div><div class="card"><small>Items sold today</small><b id="sI">0</b></div><div class="card"><small>Sales today (&#8369;)</small><b id="sT">0.00</b></div></div>
+<p class="hint">Online and cash-on-delivery orders are counted automatically when they are placed or paid. Items recorded with "Record sale" (walk-ins) are included. Shipping is not counted. Times are Philippine time.</p>
+<h3>Sold on <input type="date" id="sd" onchange="loadSales(this.value)"> <span id="ss" class="hint"></span></h3>
+<div class="wrap"><table><thead><tr><th>Product</th><th>Qty sold</th><th>Sales (&#8369;)</th></tr></thead><tbody id="sb"></tbody></table></div>
+<h3>Daily history (last 90 days) <span class="hint">click a day to see its products</span></h3>
+<div class="wrap"><table><thead><tr><th>Day</th><th>Orders / sales</th><th>Items</th><th>Sales (&#8369;)</th></tr></thead><tbody id="sh"></tbody></table></div>
+</section>
 <section id="chatv" class="hide"><div id="chat"><div id="cl"></div><div id="pane"><div id="ms"><p style="padding:12px;color:#666">Select a customer to start chatting.</p></div>
 <div id="rf" class="hide"></div></div></div></section>
 </main>
@@ -40,23 +50,32 @@ const api=async(a,b,qs='')=>{const r=await fetch('api.php?action='+a+qs,b?{metho
  if(r.status===401)return location.href='login.php';const j=await r.json();if(!r.ok)alert(j.error);return r.ok?j:null};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav [data-t]').forEach(x=>x.classList.toggle('on',x===b));
- $('#inv').classList.toggle('hide',b.dataset.t!=='inv');$('#chatv').classList.toggle('hide',b.dataset.t!=='chat')});
+ $('#inv').classList.toggle('hide',b.dataset.t!=='inv');$('#salesv').classList.toggle('hide',b.dataset.t!=='sales');$('#chatv').classList.toggle('hide',b.dataset.t!=='chat');
+ if(b.dataset.t==='sales')loadSales($('#sd').value||'')});
 
 // ---- inventory ----
 const fld=(id,k,v,ph,w)=>`<input value="${esc(v)}" placeholder="${ph}" style="width:${w}" onchange="up(${id},{${k}:this.value})">`;
 async function loadP(){const ps=await api('products');if(!ps)return;
- $('#pb').innerHTML=ps.map(p=>`<tr><td>${fld(p.id,'name',p.name,'Name','180px')}</td>
+ $('#pb').innerHTML=ps.map(p=>{const out=p.stock_type!='unlimited'&&+p.quantity==0;return `<tr class="${out?'soldrow':''}"><td>${fld(p.id,'name',p.name,'Name','180px')}</td>
  <td><input type="number" min="0" step="0.01" value="${p.price}" onchange="up(${p.id},{price:this.value})"></td>
  <td><select onchange="up(${p.id},{stock_type:this.value})"><option ${p.stock_type=='limited'?'selected':''} value="limited">Limited</option><option ${p.stock_type=='unlimited'?'selected':''} value="unlimited">Unlimited</option></select></td>
- <td>${p.stock_type=='unlimited'?'<span class="tag">Unlimited</span>':`<input type="number" min="0" value="${p.quantity}" onchange="up(${p.id},{quantity:this.value})"> ${+p.quantity==0?'<span class="out">Sold out</span>':''}`}</td>
- <td>${p.sold_count}</td><td><input type="number" min="1" value="1" id="q${p.id}" style="width:60px"> <button class="a" onclick="sold(${p.id})">Record sale</button></td>
+ <td>${p.stock_type=='unlimited'?'<span class="tag">Unlimited</span>':`<input type="number" min="0" value="${p.quantity}" onchange="up(${p.id},{quantity:this.value})"> ${out?'<span class="soldtag">SOLD</span>':''}`}</td>
+ <td>${p.sold_count}</td><td><input type="number" min="1" value="1" id="q${p.id}" style="width:60px"> <button class="a" onclick="sold(${p.id})" ${out?'disabled title="Sold out"':''}>Record sale</button></td>
  <td><button class="del" onclick="del(${p.id},'${esc(p.name).replace(/'/g,'')}')">Delete</button></td></tr>
- <tr><td colspan="7" class="sub">Category ${fld(p.id,'category',p.category,'Tops','110px')} Image path ${fld(p.id,'image',p.image,'images/top1.webp','190px')} Sizes ${fld(p.id,'sizes',p.sizes,'Small,Medium,Large','190px')}</td></tr>`).join('')||'<tr><td colspan="7">No products yet. Add your first one above.</td></tr>'}
+ <tr><td colspan="7" class="sub">Category ${fld(p.id,'category',p.category,'Tops','110px')} Image path ${fld(p.id,'image',p.image,'images/top1.webp','190px')} Sizes ${fld(p.id,'sizes',p.sizes,'Small,Medium,Large','190px')}</td></tr>`}).join('')||'<tr><td colspan="7">No products yet. Add your first one above.</td></tr>'}
 const up=async(id,b)=>{await api('update_product',{id,...b});loadP()};
 const sold=async id=>{await api('sold',{id,qty:$('#q'+id).value});loadP()};
 const del=async(id,n)=>{if(confirm('Delete '+n+'? This cannot be undone.')){await api('delete_product',{id});loadP()}};
 $('#af').onsubmit=async e=>{e.preventDefault();const f=e.target;
  if(await api('add_product',{name:f.name.value,category:f.category.value,price:f.price.value,image:f.image.value,sizes:f.sizes.value,stock_type:f.stock_type.value,quantity:f.quantity.value}))f.reset();loadP()};
+
+// ---- sales ----
+const peso=n=>(+n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+async function loadSales(d){const s=await api('sales',null,d?'&date='+encodeURIComponent(d):'');if(!s)return;
+ $('#sO').textContent=s.today.orders;$('#sI').textContent=s.today.items;$('#sT').textContent=peso(s.today.total);
+ $('#sd').value=s.date;$('#ss').textContent=s.selected.orders+' orders/sales, '+s.selected.items+' items, \u20B1'+peso(s.selected.total);
+ $('#sb').innerHTML=s.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.qty}</td><td>${peso(p.total)}</td></tr>`).join('')||'<tr><td colspan="3">No sales on this day.</td></tr>';
+ $('#sh').innerHTML=s.days.map(x=>`<tr class="clk ${x.day===s.date?'on':''}" onclick="loadSales('${x.day}')"><td>${x.day}</td><td>${x.orders}</td><td>${x.items}</td><td>${peso(x.total)}</td></tr>`).join('')||'<tr><td colspan="4">No sales yet.</td></tr>'}
 
 // ---- chat (checks for new messages every few seconds) ----
 const MEDIA='/admin/chat_media.php';

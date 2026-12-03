@@ -274,7 +274,7 @@
   (function () {
     var API = "/admin/chat_api.php", ME = "/admin/auth_api.php", MEDIA = "/admin/chat_media.php", USER_KEY = "alabibasUser";
     var $ = function (id) { return document.getElementById(id); };
-    var msgs = $("ms"), mode = "", last = 0, seenKey = "";
+    var msgs = $("ms"), mode = "", last = 0, seenKey = "", orderBar = null;
 
     function api(url, body) {
       return fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})
@@ -287,6 +287,7 @@
 
     function showLogin() {
       mode = "login"; msgs.textContent = ""; $("bar").textContent = "";
+      if (orderBar) { orderBar.el.remove(); orderBar = null; }
       var box = el("div", "login-box");
       box.appendChild(el("p", "", "Please log in to chat with our team. It only takes a moment."));
       var a = el("a", "", "Login / Register"); a.href = "login.html?next=chat.html";
@@ -317,6 +318,8 @@
         }
       });
       $("bar").textContent = ""; $("bar").appendChild(comp.el);
+      orderBar = AbChatUI.createOrderBar({ api: API });   // pinned: latest order code + Track
+      msgs.parentNode.insertBefore(orderBar.el, msgs); orderBar.refresh();
       comp.focus();
     }
 
@@ -329,6 +332,7 @@
         if (first) { var h = msgs.firstChild; if (h) h.remove(); }   // remove the greeting once real messages exist
         r.j.forEach(function (m) { last = Math.max(last, +m.id); addMsg(m); });
         scrollDown();
+        if (orderBar) orderBar.refresh();   // a new order message may have arrived
         try { localStorage.setItem(seenKey, String(last)); } catch (e) {}   // marks them as read for the chat bubble badge
       });
     }
@@ -348,6 +352,7 @@
 
     start();
     setInterval(poll, 3000);
+    setInterval(function () { if (orderBar) orderBar.refresh(); }, 30000);   // picks up tracking step changes
   })();
 </script>
 

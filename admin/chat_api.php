@@ -1,6 +1,7 @@
 <?php
 // Customer side. A customer can only ever read/write THEIR OWN conversation.
 require __DIR__ . '/db.php';
+require __DIR__ . '/mailer.php';   // trackSteps()
 $me = currentCustomer();
 if (!$me) jsonOut(['error' => 'Please log in to chat'], 401);
 $a = $_GET['action'] ?? '';
@@ -9,8 +10,26 @@ if ($a === 'messages') {
     $q->execute([$me['id'], (int)($_GET['after'] ?? 0)]);
     jsonOut($q->fetchAll());
 }
+// Most recent real order of this customer (for the pinned bar at the top of the chat)
+if ($a === 'latest_order') {
+    try {
+        $q = $pdo->prepare("SELECT id, track_token FROM orders WHERE customer_id=? AND status NOT IN ('pending_payment','cancelled') ORDER BY COALESCE(paid_at, created_at) DESC, created_at DESC LIMIT 1");
+        $q->execute([$me['id']]);
+        $o = $q->fetch();
+        if (!$o || !$o['track_token']) jsonOut([]);
+        $label = '';
+        try {
+            $s = $pdo->prepare('SELECT step FROM order_tracking WHERE order_id=? ORDER BY id DESC LIMIT 1');
+            $s->execute([$o['id']]);
+            $step = $s->fetchColumn(); $labels = trackSteps();
+            if ($step) $label = $labels[$step] ?? $step;
+        } catch (Throwable $e) {}
+        jsonOut(['id' => $o['id'], 'token' => $o['track_token'], 'step' => $label]);
+    } catch (Throwable $e) { jsonOut([]); }   // orders table doesn't exist yet
+}
 if ($a === 'send') {
     $t = cleanText(body()['text'] ?? ''); if ($t === '') jsonOut(['error' => 'Empty message'], 400);
+    if (preg_match('/^\s*\[\[order:/i', $t)) jsonOut(['error' => 'Message could not be sent.'], 400);   // only the shop posts order cards
     $pdo->prepare("INSERT INTO chat_messages(customer_id,customer_name,sender,text) VALUES(?,?, 'customer', ?)")->execute([$me['id'], $me['name'], $t]);
     jsonOut(['ok' => true]);
 }
