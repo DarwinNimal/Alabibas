@@ -17,7 +17,7 @@
     ".lo-box h3{font-size:1.1rem;font-weight:600;color:#000}" +
     ".lo-box p{font-size:.9rem;color:#444;margin:8px 0 22px}" +
     ".lo-actions{display:flex;justify-content:center;gap:12px}" +
-    ".lo-btn{border:none;border-radius:999px;padding:9px 26px;font-family:inherit;font-size:.9rem;color:#fff;cursor:pointer}" +
+    ".lo-btn{margin:0;border:none;border-radius:999px;padding:9px 26px;font-family:inherit;font-size:.9rem;color:#fff;cursor:pointer}" +
     ".lo-cancel{background:#a9b299}.lo-cancel:hover{background:#98a288}" +
     ".lo-go{background:#a36233}.lo-go:hover{background:#8a5630}" +
     ".lo-btn:disabled{opacity:.6;cursor:wait}" +
