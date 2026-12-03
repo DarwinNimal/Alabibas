@@ -88,14 +88,18 @@
 
   function checkMe() {
     return api(ME + "?action=me").then(function (r) {
-      if (r.ok) { try { localStorage.setItem(USER_KEY, JSON.stringify({ name: r.j.name, email: r.j.email })); } catch (e) {} if (mode !== "chat") buildChat(r.j); poll(); }
+      if (r.ok) { try { localStorage.setItem(USER_KEY, JSON.stringify({ name: r.j.name, email: r.j.email })); localStorage.setItem("alabibasCartOwner", String(r.j.email).toLowerCase()); } catch (e) {} if (mode !== "chat") buildChat(r.j); poll(); }
       else {
         try {
-          var u = JSON.parse(localStorage.getItem(USER_KEY) || "null");   // session ended without clicking Logout
+          // logged out (or session ended): the cart still belongs to the last account, so park it under that email and empty the cart
+          var u = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+          var owner = localStorage.getItem("alabibasCartOwner") || (u && u.email && String(u.email).toLowerCase());
           var cart = localStorage.getItem("alabibasCart");
-          if (u && u.email && cart && cart !== "[]") localStorage.setItem("alabibasCart:" + String(u.email).toLowerCase(), cart);
-          if (u) localStorage.removeItem("alabibasCart");
+          var hadCart = !!(cart && cart !== "[]");
+          if (owner && hadCart) localStorage.setItem("alabibasCart:" + owner, cart);
+          if (owner) { localStorage.removeItem("alabibasCart"); localStorage.removeItem("alabibasCartOwner"); }
           localStorage.removeItem(USER_KEY);
+          if (owner && hadCart && /cart\.html$/i.test(location.pathname)) location.reload();   // cart page already drew the old items
         } catch (e) {}
         if (mode !== "login") buildLogin();
       }
