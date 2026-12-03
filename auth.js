@@ -16,7 +16,21 @@
       .catch(function () { return { ok: false, j: { error: "Cannot reach the server. Please try again." } }; });
   }
   function showMsg(box, t) { box.textContent = t; box.hidden = false; }
+  function restoreCart(email) {
+    try {
+      var key = "alabibasCart:" + String(email).toLowerCase();
+      var saved = JSON.parse(localStorage.getItem(key) || "[]");
+      var cart = JSON.parse(localStorage.getItem("alabibasCart") || "[]");   // items added before logging in
+      saved.forEach(function (s) {
+        var same = cart.filter(function (c) { return c.id === s.id && c.size === s.size; })[0];
+        if (same) same.qty += s.qty; else cart.push(s);
+      });
+      localStorage.setItem("alabibasCart", JSON.stringify(cart));
+      localStorage.removeItem(key);
+    } catch (e) {}
+  }
   function done(user) {
+    restoreCart(user.email);
     try { localStorage.setItem(USER_KEY, JSON.stringify({ name: user.name, email: user.email })); } catch (e) {}
     location.href = nextPage();
   }
