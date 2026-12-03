@@ -192,11 +192,11 @@ try {
         if (!$ok) jsonOut(['error' => "We couldn't find an order matching those details. Please check them or contact us at alabibas.apparel@gmail.com."], 404);
 
         $labels = trackSteps();
-        $ev = $pdo->prepare('SELECT step, note, UNIX_TIMESTAMP(created_at) ts FROM order_tracking WHERE order_id=? ORDER BY id');
+        $ev = $pdo->prepare('SELECT step, note, location, courier, courier_reference, UNIX_TIMESTAMP(created_at) ts FROM order_tracking WHERE order_id=? ORDER BY id');
         $ev->execute([$o['id']]);
         $events = [];
         foreach ($ev->fetchAll() as $e)
-            $events[] = ['step' => $e['step'], 'label' => $labels[$e['step']] ?? $e['step'], 'note' => $e['note'], 'ts' => (int)$e['ts']];
+            $events[] = ['step' => $e['step'], 'label' => $labels[$e['step']] ?? $e['step'], 'note' => $e['note'], 'location' => $e['location'], 'courier' => $e['courier'], 'courier_reference' => $e['courier_reference'], 'ts' => (int)$e['ts']];
 
         // orders made before tracking existed have no history yet
         if (!$events && in_array($o['status'], ['paid', 'to_pay_on_delivery'], true)) {

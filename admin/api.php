@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/db.php';
 require __DIR__ . '/products_schema.php';
+require __DIR__ . '/mailer.php';
+ensureTrackingSchema($pdo);
 if (empty($_SESSION['admin'])) jsonOut(['error' => 'Admin login required'], 401);
 $a = $_GET['action'] ?? ''; $in = body();
 $T = '`' . PRODUCTS_TABLE . '`'; $ID = '`' . COL_ID . '`'; $NM = '`' . COL_NAME . '`';
@@ -69,6 +71,51 @@ case 'sales':   // daily sales: online + COD orders (auto) and manual "Record sa
     $pick = function ($day) use ($out) { foreach ($out as $x) if ($x['day'] === $day) return $x; return ['day' => $day, 'orders' => 0, 'items' => 0, 'total' => 0]; };
     $prod = array_values($prod); usort($prod, function ($a, $b) { return $b['qty'] <=> $a['qty']; });
     jsonOut(['date' => $date, 'today' => $pick($today), 'selected' => $pick($date), 'days' => $out, 'products' => $prod]);
+case 'orders':
+    try {
+        $rows = $pdo->query("SELECT o.id, o.customer_name, o.customer_email, o.method, o.status,
+            o.total, o.created_at, o.track_token,
+            (SELECT ot.step FROM order_tracking ot WHERE ot.order_id=o.id ORDER BY ot.id DESC LIMIT 1) latest_step,
+            (SELECT ot.created_at FROM order_tracking ot WHERE ot.order_id=o.id ORDER BY ot.id DESC LIMIT 1) latest_update
+            FROM orders o ORDER BY o.created_at DESC LIMIT 200")->fetchAll();
+        foreach ($rows as &$r) {
+            $r['items'] = orderItemsSummary($pdo, $r['id']);
+            $r['latest_label'] = trackSteps()[$r['latest_step'] ?? ''] ?? ($r['latest_step'] ?? 'Not started');
+        }
+        unset($r);
+        jsonOut($rows);
+    } catch (Throwable $e) {
+        jsonOut(['error' => 'Orders are not available yet. Place a test order first.'], 400);
+    }
+case 'tracking_history':
+    $orderId = trim((string)($_GET['order'] ?? ''));
+    $q = $pdo->prepare('SELECT step, note, location, courier, courier_reference, UNIX_TIMESTAMP(created_at) ts FROM order_tracking WHERE order_id=? ORDER BY id DESC');
+    $q->execute([$orderId]);
+    $labels = trackSteps(); $events = [];
+    foreach ($q->fetchAll() as $e) { $e['label'] = $labels[$e['step']] ?? $e['step']; $events[] = $e; }
+    jsonOut($events);
+case 'update_tracking':
+    $orderId = trim((string)($in['order_id'] ?? ''));
+    $step = trim((string)($in['step'] ?? ''));
+    $steps = trackSteps();
+    if ($orderId === '' || !isset($steps[$step])) jsonOut(['error' => 'Choose a valid order and tracking status.'], 400);
+    $q = $pdo->prepare('SELECT id, customer_email, status FROM orders WHERE id=? LIMIT 1');
+    $q->execute([$orderId]); $order = $q->fetch();
+    if (!$order) jsonOut(['error' => 'Order not found.'], 404);
+    if (in_array($order['status'], ['pending_payment', 'cancelled'], true))
+        jsonOut(['error' => 'This order is not eligible for shipment tracking yet.'], 400);
+    $rank = array_flip(array_keys($steps));
+    $q = $pdo->prepare('SELECT step FROM order_tracking WHERE order_id=? ORDER BY id DESC LIMIT 1');
+    $q->execute([$orderId]); $current = $q->fetchColumn();
+    if ($current && isset($rank[$current]) && $rank[$step] < $rank[$current])
+        jsonOut(['error' => 'Tracking cannot move backwards. Choose the current or a later status.'], 400);
+    $meta = [
+        'location' => $in['location'] ?? '',
+        'courier' => $in['courier'] ?? '',
+        'courier_reference' => $in['courier_reference'] ?? '',
+    ];
+    onStatusChanged($pdo, $orderId, $step, cleanText($in['note'] ?? ''), $meta);
+    jsonOut(['ok' => true, 'message' => 'Tracking update saved.']);
 case 'conversations':
     jsonOut($pdo->query("SELECT customer_id, MAX(customer_name) name, MAX(created_at) last_at,
         SUM(sender='customer' AND is_read=0) unread,

@@ -32,12 +32,23 @@ function trackSteps() {
 function ensureTrackingSchema($pdo) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS order_tracking(
         id INT AUTO_INCREMENT PRIMARY KEY, order_id VARCHAR(32) NOT NULL, step VARCHAR(30) NOT NULL,
-        note VARCHAR(200), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(order_id))");
+        note VARCHAR(500), location VARCHAR(150) NULL, courier VARCHAR(80) NULL,
+        courier_reference VARCHAR(100) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(order_id))");
+    // Safe, additive upgrades for databases created by an earlier Alabibas version.
+    ensureCol($pdo, 'order_tracking', 'location', 'VARCHAR(150) NULL');
+    ensureCol($pdo, 'order_tracking', 'courier', 'VARCHAR(80) NULL');
+    ensureCol($pdo, 'order_tracking', 'courier_reference', 'VARCHAR(100) NULL');
+    ensureCol($pdo, 'order_tracking', 'note', 'VARCHAR(500) NULL');
 }
 
-function addTrackingEvent($pdo, $orderId, $step, $note = '') {
-    $pdo->prepare('INSERT INTO order_tracking(order_id, step, note) VALUES(?,?,?)')
-        ->execute([$orderId, $step, mb_substr(trim((string)$note), 0, 200)]);
+function addTrackingEvent($pdo, $orderId, $step, $note = '', $meta = []) {
+    $pdo->prepare('INSERT INTO order_tracking(order_id, step, note, location, courier, courier_reference) VALUES(?,?,?,?,?,?)')
+        ->execute([
+            $orderId, $step, mb_substr(trim((string)$note), 0, 500),
+            mb_substr(trim((string)($meta['location'] ?? '')), 0, 150) ?: null,
+            mb_substr(trim((string)($meta['courier'] ?? '')), 0, 80) ?: null,
+            mb_substr(trim((string)($meta['courier_reference'] ?? '')), 0, 100) ?: null,
+        ]);
 }
 
 function trackUrl($orderId, $token) {
@@ -139,10 +150,10 @@ function onOrderPlaced($pdo, $orderId) {
 }
 
 // For the admin page: saves a new tracking step and emails the customer about it.
-function onStatusChanged($pdo, $orderId, $step, $note = '') {
+function onStatusChanged($pdo, $orderId, $step, $note = '', $meta = []) {
     $steps = trackSteps();
     if (!isset($steps[$step])) return false;
-    addTrackingEvent($pdo, $orderId, $step, $note);
+    addTrackingEvent($pdo, $orderId, $step, $note, $meta);
     try {
         $o = loadOrder($pdo, $orderId);
         if ($o && $o['customer_email']) {

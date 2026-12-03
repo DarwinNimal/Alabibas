@@ -384,6 +384,9 @@
       if (i === 0) li.className = "latest";
       li.innerHTML = '<span class="t-label">' + esc(e.label) + "</span>" +
         (e.note ? '<span class="t-note">' + esc(e.note) + "</span>" : "") +
+        (e.location ? '<span class="t-note">Location: ' + esc(e.location) + "</span>" : "") +
+        (e.courier ? '<span class="t-note">Courier: ' + esc(e.courier) + "</span>" : "") +
+        (e.courier_reference ? '<span class="t-note">Courier reference: ' + esc(e.courier_reference) + "</span>" : "") +
         '<span class="t-time">' + when(e.ts) + "</span>";
       list.appendChild(li);
     });

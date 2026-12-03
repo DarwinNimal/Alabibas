@@ -13,7 +13,7 @@ main{padding:20px;max-width:1100px;margin:auto}.hide{display:none!important}
 td.sub{background:#fafaf8;color:#555;font-size:13px}td.sub input{margin:0 10px 0 4px}
 input,select,button.a{padding:7px;font:inherit;border:1px solid #ccc}input[type=number]{width:90px}
 button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer}button.del{background:#fff;border:1px solid #b00020;color:#b00020;padding:6px 10px;cursor:pointer}
-.add{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}.hint{color:#666;margin:0 0 14px;font-size:13px}
+.add{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}.hint{color:#666;margin:0 0 14px;font-size:13px}.trackgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:#fff;border:1px solid var(--line);padding:14px}.panel input,.panel select,.panel textarea{width:100%;margin:4px 0 10px}.panel textarea{min-height:76px;padding:8px;font:inherit;border:1px solid #ccc}.event{padding:10px 0;border-bottom:1px solid var(--line)}.event small{display:block;color:#666}.statuspill{display:inline-block;background:#eef0e8;padding:3px 8px;border-radius:20px;font-size:12px}@media(max-width:700px){.trackgrid{grid-template-columns:1fr}}
 .tag{padding:2px 8px;border:1px solid var(--line);font-size:12px}.out{color:#b00020}
 #chat{display:grid;grid-template-columns:260px 1fr;grid-template-rows:minmax(0,1fr);height:70vh;background:#fff;border:1px solid var(--line);overflow:hidden}
 #cl{overflow:auto;border-right:1px solid var(--line)}#cl div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}#cl div.on{background:var(--bg)}
@@ -23,7 +23,7 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 #rf{flex:none;border-top:1px solid var(--line)}
 @media(max-width:700px){#chat{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
 </style></head><body>
-<nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="sales">Sales</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
+<nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="sales">Sales</button><button data-t="tracking">Order Tracking</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
 <main>
 <section id="inv"><form class="add" id="af"><input name="name" placeholder="Product name" required>
 <input name="category" placeholder="Category (Tops)" style="width:130px"><input name="price" type="number" min="0" step="0.01" placeholder="Price" title="Price in pesos">
@@ -40,6 +40,24 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 <h3>Daily history (last 90 days) <span class="hint">click a day to see its products</span></h3>
 <div class="wrap"><table><thead><tr><th>Day</th><th>Orders / sales</th><th>Items</th><th>Sales (&#8369;)</th></tr></thead><tbody id="sh"></tbody></table></div>
 </section>
+<section id="trackingv" class="hide">
+<p class="hint">Record shipment updates received from the courier. Customers can view the saved timeline using their tracking link or from the chat order card.</p>
+<div class="trackgrid">
+ <div class="panel"><h3 style="margin-top:0">Orders</h3><div class="wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Latest update</th><th></th></tr></thead><tbody id="ob"></tbody></table></div></div>
+ <div class="panel"><h3 style="margin-top:0">Update tracking</h3><p id="selectedOrder" class="hint">Select an order from the list.</p>
+ <form id="trackingForm">
+  <input type="hidden" name="order_id" id="trackOrderId">
+  <label>Status</label><select name="step" id="trackStep" required><option value="packed">Packed</option><option value="shipped">Shipped</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option></select>
+  <label>Courier name</label><input name="courier" placeholder="e.g. J&T Express">
+  <label>Courier tracking reference (optional)</label><input name="courier_reference" placeholder="Courier-provided tracking number">
+  <label>Current location (optional)</label><input name="location" placeholder="e.g. Davao City Sorting Hub">
+  <label>Update details</label><textarea name="note" maxlength="500" placeholder="e.g. Parcel received at the sorting hub."></textarea>
+  <button class="a" type="submit">Save tracking update</button>
+ </form>
+ <h3>Tracking history</h3><div id="trackingHistory"><p class="hint">Select an order to view its history.</p></div>
+ </div>
+</div>
+</section>
 <section id="chatv" class="hide"><div id="chat"><div id="cl"></div><div id="pane"><div id="ms"><p style="padding:12px;color:#666">Select a customer to start chatting.</p></div>
 <div id="rf" class="hide"></div></div></div></section>
 </main>
@@ -50,8 +68,8 @@ const api=async(a,b,qs='')=>{const r=await fetch('api.php?action='+a+qs,b?{metho
  if(r.status===401)return location.href='login.php';const j=await r.json();if(!r.ok)alert(j.error);return r.ok?j:null};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav [data-t]').forEach(x=>x.classList.toggle('on',x===b));
- $('#inv').classList.toggle('hide',b.dataset.t!=='inv');$('#salesv').classList.toggle('hide',b.dataset.t!=='sales');$('#chatv').classList.toggle('hide',b.dataset.t!=='chat');
- if(b.dataset.t==='sales')loadSales($('#sd').value||'')});
+ $('#inv').classList.toggle('hide',b.dataset.t!=='inv');$('#salesv').classList.toggle('hide',b.dataset.t!=='sales');$('#trackingv').classList.toggle('hide',b.dataset.t!=='tracking');$('#chatv').classList.toggle('hide',b.dataset.t!=='chat');
+ if(b.dataset.t==='sales')loadSales($('#sd').value||'');if(b.dataset.t==='tracking')loadOrders()});
 
 // ---- inventory ----
 const fld=(id,k,v,ph,w)=>`<input value="${esc(v)}" placeholder="${ph}" style="width:${w}" onchange="up(${id},{${k}:this.value})">`;
@@ -76,6 +94,18 @@ async function loadSales(d){const s=await api('sales',null,d?'&date='+encodeURIC
  $('#sd').value=s.date;$('#ss').textContent=s.selected.orders+' orders/sales, '+s.selected.items+' items, \u20B1'+peso(s.selected.total);
  $('#sb').innerHTML=s.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.qty}</td><td>${peso(p.total)}</td></tr>`).join('')||'<tr><td colspan="3">No sales on this day.</td></tr>';
  $('#sh').innerHTML=s.days.map(x=>`<tr class="clk ${x.day===s.date?'on':''}" onclick="loadSales('${x.day}')"><td>${x.day}</td><td>${x.orders}</td><td>${x.items}</td><td>${peso(x.total)}</td></tr>`).join('')||'<tr><td colspan="4">No sales yet.</td></tr>'}
+
+// ---- courier-style order tracking ----
+let selectedTrackingOrder='';
+const trackLabels={placed:'Order placed',packed:'Packed',shipped:'Shipped',out_for_delivery:'Out for delivery',delivered:'Delivered'};
+async function loadOrders(){const rows=await api('orders');if(!rows)return;
+ $('#ob').innerHTML=rows.map(o=>`<tr><td><b>${esc(o.id)}</b><small style="display:block;color:#666">${esc(o.items||'')}</small></td><td>${esc(o.customer_name||'Customer')}</td><td><span class="statuspill">${esc(o.latest_label||'Not started')}</span></td><td><button class="a" onclick="selectTrackingOrder('${esc(o.id)}')">Update</button></td></tr>`).join('')||'<tr><td colspan="4">No orders yet.</td></tr>';
+}
+async function selectTrackingOrder(id){selectedTrackingOrder=id;$('#trackOrderId').value=id;$('#selectedOrder').textContent='Selected order: '+id;$('#trackingHistory').innerHTML='<p class="hint">Loading history...</p>';
+ const events=await api('tracking_history',null,'&order='+encodeURIComponent(id));if(!events)return;
+ $('#trackingHistory').innerHTML=events.map(e=>`<div class="event"><b>${esc(e.label)}</b><small>${new Date(e.ts*1000).toLocaleString('en-PH',{timeZone:'Asia/Manila'})}</small>${e.location?`<small>Location: ${esc(e.location)}</small>`:''}${e.courier?`<small>Courier: ${esc(e.courier)}</small>`:''}${e.courier_reference?`<small>Courier reference: ${esc(e.courier_reference)}</small>`:''}${e.note?`<small>${esc(e.note)}</small>`:''}</div>`).join('')||'<p class="hint">No tracking events yet.</p>';
+}
+$('#trackingForm').onsubmit=async e=>{e.preventDefault();if(!selectedTrackingOrder)return alert('Select an order first.');const f=e.target;const payload=Object.fromEntries(new FormData(f).entries());const res=await api('update_tracking',payload);if(res){alert(res.message||'Tracking update saved.');f.note.value='';f.location.value='';f.courier.value='';f.courier_reference.value='';await selectTrackingOrder(selectedTrackingOrder);await loadOrders();}};
 
 // ---- chat (checks for new messages every few seconds) ----
 const MEDIA='/admin/chat_media.php';
