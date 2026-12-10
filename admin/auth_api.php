@@ -27,6 +27,13 @@ if ($a === 'register') {
 }
 if ($a === 'login') {
     $email = strtolower(trim($in['email'] ?? '')); $pw = (string)($in['password'] ?? '');
+    // Admin username + password typed on the customer login page: open the admin panel instead.
+    $q = $pdo->prepare('SELECT * FROM admin_users WHERE username=?'); $q->execute([trim($in['email'] ?? '')]); $ad = $q->fetch();
+    if ($ad && password_verify($pw, $ad['password_hash'])) {
+        session_regenerate_id(true);
+        $_SESSION['admin'] = $ad['username'];
+        jsonOut(['admin' => true, 'redirect' => '/admin/index.php']);
+    }
     $q = $pdo->prepare('SELECT * FROM customers WHERE email=?'); $q->execute([$email]); $u = $q->fetch();
     if (!$u || !password_verify($pw, $u['password_hash'])) jsonOut(['error' => 'Incorrect email or password.'], 401);
     startCustomer($u['id'], $u['name'], $u['email']);
