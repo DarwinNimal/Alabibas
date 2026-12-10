@@ -23,7 +23,7 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 #rf{flex:none;border-top:1px solid var(--line)}
 @media(max-width:700px){#chat{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}#cl{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}#pane{height:55vh}}
 </style></head><body>
-<nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="sales">Sales</button><button data-t="tracking">Order Tracking</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php">Log out</a></nav>
+<nav><b>ALABIBAS admin</b><button data-t="inv" class="on">Inventory</button><button data-t="sales">Sales</button><button data-t="tracking">Order Tracking</button><button data-t="chat">Chat <span id="tot" class="badge hide"></span></button><a href="password.php">Password</a><a href="logout.php" id="adminLogout">Log out</a></nav>
 <main>
 <section id="inv"><form class="add" id="af"><input name="name" placeholder="Product name" required>
 <input name="category" placeholder="Category (Tops)" style="width:130px"><input name="price" type="number" min="0" step="0.01" placeholder="Price" title="Price in pesos">
@@ -129,4 +129,47 @@ const comp=AbChatUI.createComposer({compact:false,mediaApi:MEDIA,cid:()=>cur,pla
 $('#rf').appendChild(comp.el);
 
 loadP();loadC();setInterval(loadM,2000);setInterval(loadC,4000);
-</script></body></html>
+</script>
+<!-- Log out confirmation popup -->
+<div id="loModal" class="lo-modal" hidden>
+  <div class="lo-box" role="alertdialog" aria-modal="true" aria-labelledby="loTitle">
+    <div class="lo-icon" aria-hidden="true">!</div>
+    <h3 id="loTitle">Log out?</h3>
+    <p>You'll need to log in again to manage the store.</p>
+    <div class="lo-actions">
+      <button type="button" class="lo-btn lo-cancel" id="loCancel">Cancel</button>
+      <button type="button" class="lo-btn lo-go" id="loGo">Log out</button>
+    </div>
+  </div>
+</div>
+<style>
+.lo-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.45)}
+.lo-modal[hidden]{display:none}
+.lo-box{width:100%;max-width:380px;background:#f8f0de;border-radius:18px;padding:28px 32px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.lo-icon{width:44px;height:44px;margin:0 auto 12px;border-radius:50%;background:#a36233;color:#fff;font-size:1.5rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.lo-box h3{font-size:1.1rem;font-weight:600;color:#000;margin:0}
+.lo-box p{font-size:.9rem;color:#444;margin:8px 0 22px}
+.lo-actions{display:flex;justify-content:center;gap:12px}
+.lo-btn{margin:0;border:none;border-radius:999px;padding:9px 26px;font:inherit;font-size:.9rem;color:#fff;cursor:pointer}
+.lo-cancel{background:#a9b299}.lo-cancel:hover{background:#98a288}
+.lo-go{background:#a36233}.lo-go:hover{background:#8a5630}
+.lo-btn:focus-visible{outline:2px solid #000;outline-offset:2px}
+</style>
+<script>
+(function () {
+  var link = document.getElementById("adminLogout");
+  var modal = document.getElementById("loModal");
+  if (!link || !modal) return;
+  function close() { modal.hidden = true; link.focus(); }
+  link.addEventListener("click", function (e) {
+    e.preventDefault();
+    modal.hidden = false;
+    document.getElementById("loCancel").focus();
+  });
+  document.getElementById("loCancel").addEventListener("click", close);
+  document.getElementById("loGo").addEventListener("click", function () { window.location.href = link.href; });
+  modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) close(); });
+})();
+</script>
+</body></html>
