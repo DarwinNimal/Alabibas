@@ -1,4 +1,3 @@
--- ALABIBAS: function, procedure and trigger (run in MySQL Workbench)
 USE railway;
 
 DROP FUNCTION IF EXISTS order_items_total;
