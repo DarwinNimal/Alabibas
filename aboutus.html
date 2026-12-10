@@ -38,6 +38,9 @@
     z-index: 10;
   }
 
+ .cart-count { font-weight: 700; 
+ }
+ 
   .top-row {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -514,7 +517,7 @@
   <nav>
     <a href="index.html">Home</a>
     <a href="products.html">Products</a>
-    <a href="cart.html">Shopping Cart</a>
+    <a href="cart.html">Shopping Cart <span class="cart-count" id="cartCount"></span></a>
     <a href="contact.html">Contact Us</a>
     <a href="aboutus.html" class="active">About Us</a>
   </nav>
@@ -726,6 +729,31 @@
     });
     box.appendChild(out);
   })();
+</script>
+
+ <script>
+(function () {
+  function getUser() {
+    try { return JSON.parse(localStorage.getItem("alabibasUser")); }
+    catch (e) { return null; }
+  }
+  function cartKey() {
+    var u = getUser();
+    var id = u && (u.id || u.email || u.username);
+    return "alabibasCart_" + (id ? id : "guest");
+  }
+  function updateCartCount() {
+    var el = document.getElementById("cartCount");
+    if (!el) return;
+    var cart;
+    try { cart = JSON.parse(localStorage.getItem(cartKey())) || []; }
+    catch (e) { cart = []; }
+    var n = cart.reduce(function (sum, item) { return sum + (item.qty || 0); }, 0);
+    el.textContent = n ? "(" + n + ")" : "";
+  }
+  updateCartCount();
+  window.addEventListener("storage", updateCartCount); // updates if the cart changes in another tab
+})();
 </script>
 
 <script src="logout.js"></script>
