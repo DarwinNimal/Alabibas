@@ -67,7 +67,7 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
-  // ends the server session, clears the saved names, then refreshes the page
+  // ends the server session, clears the saved names, then goes to the home page
   function doLogout() {
     var btn = document.getElementById("loConfirm");
     btn.disabled = true;
@@ -86,7 +86,7 @@
         localStorage.removeItem("alabibasUser");
         localStorage.removeItem("alabibasAdmin");
       } catch (e) {}
-      location.reload();
+      location.href = "/index.html";
     }
 
     fetch(API + "?action=logout", {
