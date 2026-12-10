@@ -17,12 +17,8 @@
 6. Click **Save tracking update**.
 7. The customer can refresh the order tracking page or use the Track link in the chat order card to see the full timeline. A chat notification is also posted automatically in the customer conversation.
 
-## Notes
-- This is a seller/admin-managed tracking timeline. It does not connect to J&T or another courier API and does not receive automatic courier scans.
-- The first `Order placed` event is still created by the existing checkout flow.
-- Do not commit production credentials or API secrets to GitHub.
-
 ## FOR REQUIREMENTS NI MA'AM. QUERIES TO CHECK IT LIVE (FUNCTION, PROCEDURE AND TRIGGER)
 - SHOW FUNCTION STATUS WHERE Db = 'railway';
 - SHOW PROCEDURE STATUS WHERE Db = 'railway';
 - SHOW TRIGGERS;
+- SELECT * FROM stock_log ORDER BY id DESC;
