@@ -2,7 +2,7 @@
 // ONE-TIME helper: adds your 8 starting products. Log in as admin, open /admin/seed.php once.
 require __DIR__ . '/db.php';
 require __DIR__ . '/products_schema.php';
-if (empty($_SESSION['admin'])) { header('Location: login.php'); exit; }
+if (empty($_SESSION['admin'])) { header('Location: /login.html'); exit; }
 header('Content-Type: text/plain; charset=utf-8');
 $items = [
   ['White T-shirt', 'Tops', 499, 'images/top1.webp'], ['Black T-shirt', 'Tops', 499, 'images/top2.webp'],
