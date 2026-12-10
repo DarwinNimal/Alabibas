@@ -1,4 +1,4 @@
-<?php require __DIR__ . '/db.php'; if (empty($_SESSION['admin'])) { header('Location: login.php'); exit; } ?>
+<?php require __DIR__ . '/db.php'; if (empty($_SESSION['admin'])) { header('Location: /login.html'); exit; } ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin | ALABIBAS</title>
 <style>
@@ -65,7 +65,7 @@ button.a{background:var(--ink);color:#fff;border-color:var(--ink);cursor:pointer
 <script>
 const $=q=>document.querySelector(q);
 const api=async(a,b,qs='')=>{const r=await fetch('api.php?action='+a+qs,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});
- if(r.status===401)return location.href='login.php';const j=await r.json();if(!r.ok)alert(j.error);return r.ok?j:null};
+ if(r.status===401)return location.href='/login.html';const j=await r.json();if(!r.ok)alert(j.error);return r.ok?j:null};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav [data-t]').forEach(x=>x.classList.toggle('on',x===b));
  $('#inv').classList.toggle('hide',b.dataset.t!=='inv');$('#salesv').classList.toggle('hide',b.dataset.t!=='sales');$('#trackingv').classList.toggle('hide',b.dataset.t!=='tracking');$('#chatv').classList.toggle('hide',b.dataset.t!=='chat');
