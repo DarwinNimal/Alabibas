@@ -13,9 +13,19 @@ if ($a === 'messages') {
 // Most recent real order of this customer (for the pinned bar at the top of the chat)
 if ($a === 'latest_order') {
     try {
-        $q = $pdo->prepare("SELECT id, track_token FROM orders WHERE customer_id=? AND status NOT IN ('pending_payment','cancelled') ORDER BY COALESCE(paid_at, created_at) DESC, created_at DESC LIMIT 1");
+        // MySQL PROCEDURE: get_customer_orders (newest first)
+        $q = $pdo->prepare('CALL get_customer_orders(?)');
         $q->execute([$me['id']]);
-        $o = $q->fetch();
+        $rows = $q->fetchAll();
+        $q->closeCursor();
+        $o = null;
+        foreach ($rows as $row) {
+            if (in_array($row['status'], ['pending_payment', 'cancelled'])) continue;
+            $t = $pdo->prepare('SELECT id, track_token FROM orders WHERE id=?');
+            $t->execute([$row['id']]);
+            $o = $t->fetch();
+            break;
+        }
         if (!$o || !$o['track_token']) jsonOut([]);
         $label = '';
         try {

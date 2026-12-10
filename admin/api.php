@@ -80,6 +80,10 @@ case 'orders':
             FROM orders o ORDER BY o.created_at DESC LIMIT 200")->fetchAll();
         foreach ($rows as &$r) {
             $r['items'] = orderItemsSummary($pdo, $r['id']);
+            // MySQL FUNCTION: order_items_total
+            $f = $pdo->prepare('SELECT order_items_total(?)');
+            $f->execute([$r['id']]);
+            $r['items'] .= ' (items total: PHP ' . number_format((float)$f->fetchColumn(), 2) . ')';
             $r['latest_label'] = trackSteps()[$r['latest_step'] ?? ''] ?? ($r['latest_step'] ?? 'Not started');
         }
         unset($r);
