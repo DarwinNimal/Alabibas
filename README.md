@@ -22,7 +22,7 @@
 - The first `Order placed` event is still created by the existing checkout flow.
 - Do not commit production credentials or API secrets to GitHub.
 
-##FOR REQUIREMENTS NI MA'AM. QUERIES TO CHECK IT LIVE (FUNCTION, PROCEDURE AND TRIGGER)
+## FOR REQUIREMENTS NI MA'AM. QUERIES TO CHECK IT LIVE (FUNCTION, PROCEDURE AND TRIGGER)
 - SHOW FUNCTION STATUS WHERE Db = 'railway';
 - SHOW PROCEDURE STATUS WHERE Db = 'railway';
 - SHOW TRIGGERS;
