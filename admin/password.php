@@ -1,7 +1,7 @@
 <?php
 // Change the admin password. Only works while logged in as admin.
 require __DIR__ . '/db.php';
-if (empty($_SESSION['admin'])) { header('Location: login.php'); exit; }
+if (empty($_SESSION['admin'])) { header('Location: /login.html'); exit; }
 $msg = ''; $ok = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cur = (string)($_POST['cur'] ?? ''); $new = (string)($_POST['new'] ?? ''); $new2 = (string)($_POST['new2'] ?? '');
