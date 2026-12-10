@@ -62,6 +62,7 @@
     e.preventDefault();
     var msg = $("loginMsg");
     call("login", { email: $("loginEmail").value, password: $("loginPassword").value }).then(function (r) {
+      if (r.ok && r.j.admin) { location.href = r.j.redirect; return; }
       r.ok ? done(r.j) : showMsg(msg, r.j.error || "Something went wrong.");
     });
   });
